@@ -4,6 +4,7 @@ Checks: >
   readability-*,
   performance-*,
   bugprone-*,
+  misc-include-cleaner,
   -readability-magic-numbers,
   -readability-identifier-length,
   -readability-braces-around-statements

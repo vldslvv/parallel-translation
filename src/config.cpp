@@ -6,9 +6,14 @@
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <spdlog/common.h>
 #include <stdexcept>
+#include <string>
 #include <string_view>
-#include <toml++/toml.hpp>
+#include <toml++/impl/node.hpp>
+#include <toml++/impl/node_view.hpp>
+#include <toml++/impl/parse_error.hpp>
+#include <toml++/impl/parser.hpp>
 #include <utility>
 
 #include <CLI/CLI.hpp>

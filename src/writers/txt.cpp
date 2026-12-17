@@ -1,5 +1,7 @@
 #include "writer.hpp"
+#include <expected>
 #include <spdlog/spdlog.h>
+#include <string_view>
 
 StreamWriter::StreamWriter(std::string_view path) : file_{std::string{path}}, path_{path} {
     if (file_)

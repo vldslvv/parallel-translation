@@ -8,6 +8,8 @@
 #include <fstream>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+#include <stdlib.h>
 #include <string>
 #include <thread>
 #include <utility>

@@ -1,5 +1,6 @@
 #include "text.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <regex>

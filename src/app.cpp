@@ -3,6 +3,7 @@
 #include <chrono>
 
 #include <deque>
+#include <exception>
 #include <expected>
 #include <future>
 #include <optional>
@@ -10,6 +11,9 @@
 #include <string>
 
 #include <spdlog/spdlog.h>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "common/exit_codes.hpp"
 #include "common/scope_exit.hpp"
@@ -22,6 +26,7 @@
 #include "writers/formatted_writer.hpp"
 #include "writers/pdf.hpp"
 #include "writers/writer.hpp"
+#include "graph/types.hpp"
 
 namespace {
 

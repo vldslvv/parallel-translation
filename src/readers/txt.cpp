@@ -1,7 +1,11 @@
 #include "reader.hpp"
 #include "sentence_splitter.hpp"
+#include <expected>
 #include <fstream>
+#include <generator>
 #include <spdlog/spdlog.h>
+#include <string>
+#include <string_view>
 
 namespace {
 

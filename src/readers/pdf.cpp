@@ -1,8 +1,13 @@
 #include "reader.hpp"
 #include "sentence_splitter.hpp"
+#include <expected>
+#include <generator>
+#include <memory>
+#include <poppler-rectangle.h>
 #include <poppler/cpp/poppler-document.h>
 #include <poppler/cpp/poppler-page.h>
 #include <spdlog/spdlog.h>
+#include <string>
 #include <string_view>
 
 namespace {

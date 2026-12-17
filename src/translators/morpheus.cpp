@@ -1,17 +1,23 @@
 #include "morpheus.hpp"
 #include "common/process.hpp"
 #include "text/text.hpp"
+#include "translators/translator.hpp"
 
 #include <array>
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <spdlog/common.h>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <sys/types.h>
 #include <system_error>
 #include <unordered_map>
 #include <unordered_set>

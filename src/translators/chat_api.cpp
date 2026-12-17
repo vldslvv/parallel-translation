@@ -1,12 +1,18 @@
 #include "chat_api.hpp"
+#include "config.hpp"
 #include "text/text.hpp"
+#include "translators/translator.hpp"
 
+#include <cstddef>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 #include <spdlog/spdlog.h>
+#include <utility>
 
 namespace {
 

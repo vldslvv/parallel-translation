@@ -1,5 +1,7 @@
 #include "sentence_splitter.hpp"
+#include <generator>
 #include <spdlog/spdlog.h>
+#include <string>
 
 // Streaming sentence state intentionally stays together across chunk boundaries.
 // NOLINTNEXTLINE(readability-function-cognitive-complexity)

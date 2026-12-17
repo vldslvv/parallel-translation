@@ -1,5 +1,7 @@
 #include "common/tokenizer.hpp"
 #include "translator.hpp"
+#include <string>
+#include <string_view>
 
 std::string stub_translator(std::string_view text) {
     std::string result;

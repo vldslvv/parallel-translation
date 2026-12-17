@@ -1,6 +1,8 @@
 #include "writers/pdf.hpp"
 
+#include <PDFWriter/EStatusCode.h>
 #include <filesystem>
+#include <memory>
 #include <string>
 
 #include <spdlog/spdlog.h>
@@ -16,8 +18,11 @@
 #include <PDFWriter/PDFUsedFont.h>
 #include <PDFWriter/PDFWriter.h>
 #include <PDFWriter/PageContentContext.h>
+#include <string_view>
+#include <utility>
 
 #include "common/exit_codes.hpp"
+#include "writers/formatted_writer.hpp"
 
 namespace {
 
