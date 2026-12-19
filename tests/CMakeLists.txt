@@ -8,6 +8,13 @@ set_tests_properties(help_flag_exits_successfully PROPERTIES
 
 include(Catch)
 
+add_executable(test_graph_order
+    test_graph_order.cpp
+    ../src/graph/order.cpp
+)
+target_include_directories(test_graph_order PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(test_graph_order PRIVATE Catch2::Catch2WithMain)
+catch_discover_tests(test_graph_order)
 
 add_executable(test_integration
     test_translator.cpp

@@ -66,8 +66,8 @@ char32_t decode_utf8(std::string::const_iterator& it, std::string::const_iterato
     // Single-byte ASCII (0xxxxxxx) — no decoding needed
     if (b < 0x80U) { ++it; return b; }
 
-    uint32_t cp;
-    int extra;
+    uint32_t cp{};
+    int extra{};
 
     // Determine sequence length from the leading byte pattern:
     //   110xxxxx = 2-byte (U+0080–U+07FF, includes macron vowels)

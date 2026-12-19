@@ -123,13 +123,13 @@ ProcessResult run_process(const std::string& binary_path, const std::string& inp
 
     std::string output;
     char buf[4096];
-    ssize_t n;
+    ssize_t n{};
     while ((n = read(pipe_out[0], buf, sizeof(buf))) > 0) {
         output.append(buf, n);
     }
     close(pipe_out[0]);
 
-    int status;
+    int status{};
     waitpid(pid, &status, 0);
     int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 

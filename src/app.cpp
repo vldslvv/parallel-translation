@@ -209,6 +209,21 @@ int run(int argc, char* argv[]) {
         return exit_code::usage_error;
     }
 
-    return translate_file(*reader, *translator, *postprocessor, formatted_write, config.reader.path,
-                          config.backend.parallelism);
+    Vertex in{"Input", FileInputBehaviour{}};
+    Vertex mid{"Transform", TransformBehaviour{}};
+    Vertex out{"Output", FileOutputBehaviour{}};
+
+    // TODO create some constructor/connector function
+    // in -> mid edge
+    in.children.push_back(&mid);
+    mid.parents.push_back(&in);
+
+    // mid -> out edge
+    mid.children.push_back(&out);
+    out.parents.push_back(&mid);
+
+    return 1;
+
+    // return translate_file(*reader, *translator, *postprocessor, formatted_write, config.reader.path,
+    //                       config.backend.parallelism);
 }

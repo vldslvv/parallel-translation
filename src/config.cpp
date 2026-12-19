@@ -14,6 +14,7 @@
 #include <toml++/impl/node_view.hpp>
 #include <toml++/impl/parse_error.hpp>
 #include <toml++/impl/parser.hpp>
+#include <toml++/toml.hpp> // IWYU pragma: keep
 #include <utility>
 
 #include <CLI/CLI.hpp>
