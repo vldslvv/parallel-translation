@@ -52,7 +52,10 @@ struct Vertex {
     std::vector<Vertex*> parents;
 };
 
-using Edge = std::tuple<Vertex*, Vertex*>;
+struct Edge {
+    Vertex* from;
+    Vertex* to;
+};
 
 struct Graph {
     std::vector<std::unique_ptr<Vertex>> vertices;

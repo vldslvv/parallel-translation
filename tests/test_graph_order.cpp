@@ -33,7 +33,7 @@ Graph make_graph(std::size_t vertex_count, std::initializer_list<Edge> edges) {
 
 void check_order(std::size_t vertex_count, std::initializer_list<Edge> edges) {
     const auto graph = make_graph(vertex_count, edges);
-    const auto order = topological_sort(graph);
+    const auto order = topological_sort(graph.vertices);
     REQUIRE(order.has_value());
     REQUIRE(order->size() == vertex_count);
 
@@ -53,7 +53,7 @@ void check_order(std::size_t vertex_count, std::initializer_list<Edge> edges) {
 
 void check_cycle(std::size_t vertex_count, std::initializer_list<Edge> edges) {
     const auto graph = make_graph(vertex_count, edges);
-    const auto order = topological_sort(graph);
+    const auto order = topological_sort(graph.vertices);
     REQUIRE_FALSE(order.has_value());
     CHECK_FALSE(order.error().empty());
 }

@@ -11,7 +11,7 @@
 
 namespace {
 
-std::vector<Vertex*> find_cycle(const Graph& graph, const std::vector<Vertex*>& order,
+std::vector<Vertex*> find_cycle(std::size_t remaining,
                                 std::unordered_map<Vertex*, std::size_t>& in_degree) {
     // Search for the first unprocessed vertex
     Vertex* vertex_in_loop{};
@@ -25,7 +25,7 @@ std::vector<Vertex*> find_cycle(const Graph& graph, const std::vector<Vertex*>& 
     // Go through unprocessed vertices and exit on first visited vertex, detecting a cycle.
     auto stack = std::vector<Vertex*>{vertex_in_loop};
     // Reserve what remains unallocated in the order vector
-    stack.reserve(graph.vertices.size() - order.size());
+    stack.reserve(remaining);
 
     auto visited = std::unordered_set<Vertex*>();
     auto loop_in_order = std::vector<Vertex*>{};
@@ -72,15 +72,16 @@ std::string format_cycle(const std::vector<Vertex*>& loop_in_order) {
 
 } // namespace
 
-std::expected<std::vector<Vertex*>, std::string> topological_sort(const Graph& graph) {
+std::expected<std::vector<Vertex*>, std::string>
+topological_sort(const std::vector<std::unique_ptr<Vertex>>& vertices) {
     auto order = std::vector<Vertex*>{};
-    order.reserve(graph.vertices.size());
+    order.reserve(vertices.size());
 
     std::queue<Vertex*> ready;
     std::unordered_map<Vertex*, std::size_t> in_degree;
 
     // Pass though vertices, recording unprocessed parents size
-    for (const auto& v : graph.vertices) {
+    for (const auto& v : vertices) {
         if (v->parents.empty()) {
             ready.push(v.get());
         }
@@ -106,10 +107,10 @@ std::expected<std::vector<Vertex*>, std::string> topological_sort(const Graph& g
     }
 
     // If we processed all vertices, we can consider a sorting completed
-    if (order.size() == graph.vertices.size()) {
+    if (order.size() == vertices.size()) {
         return order;
     }
 
     // If we are here, there's a cycle
-    return std::unexpected(format_cycle(find_cycle(graph, order, in_degree)));
+    return std::unexpected(format_cycle(find_cycle(vertices.size() - order.size(), in_degree)));
 };
