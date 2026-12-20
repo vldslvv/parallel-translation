@@ -16,3 +16,20 @@ HeaderFilterRegex: "src/.*"
 CheckOptions:
   # Count test logic rather than Catch2 assertion macro internals.
   readability-function-cognitive-complexity.IgnoreMacros: true
+
+  # Use PascalCase for types.
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+
+  # Use snake_case for functions, variables, parameters and members.
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.MemberCase: lower_case
+
+  # Append an underscore to private data members.
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: '_'

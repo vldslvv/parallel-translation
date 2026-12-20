@@ -23,8 +23,8 @@
 
 namespace {
 
-const char* INPUT = ASSETS_DIR "/latin_example.txt";
-const char* OUTPUT = ASSETS_DIR "/latin_example_out.txt";
+const char* input = ASSETS_DIR "/latin_example.txt";
+const char* output = ASSETS_DIR "/latin_example_out.txt";
 
 class EnvVar {
   public:
@@ -86,7 +86,7 @@ std::filesystem::path make_config_dir() {
 }
 
 Config get_test_config() {
-    const char* argv[] = {"app", "--reader-path", INPUT, "--writer-path", OUTPUT};
+    const char* argv[] = {"app", "--reader-path", input, "--writer-path", output};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
     REQUIRE(parsed.has_value());
     return std::move(parsed).value();
@@ -96,17 +96,17 @@ Config get_test_config() {
 
 TEST_CASE("translates input file to output file", "[integration]") {
     const char* argv[] = {"app",  "--backend-provider", "stub", "--postprocessor-provider",
-                          "none", "--reader-path",      INPUT,  "--writer-path",
-                          OUTPUT,};
+                          "none", "--reader-path",      input,  "--writer-path",
+                          output,};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
 
-    auto out = read_file(OUTPUT);
+    auto out = read_file(output);
     CHECK(!out.empty());
     // stub replaces every word with "Stub", separators are preserved
     CHECK(out.contains("Stub"));
 
-    std::remove(OUTPUT);
+    std::remove(output);
 }
 
 TEST_CASE("morpheus postprocessor handles repeated calls through one translator", "[translator]") {
@@ -159,9 +159,9 @@ TEST_CASE("loads provider-specific chat api config from toml and env", "[config]
     CHECK(chat.api_style == "openai-chat-completions");
     CHECK(chat.endpoint_path == "/api/v1/chat/completions");
     CHECK(cfg.backend.parallelism == 3);
-    CHECK(cfg.reader.path == INPUT);
+    CHECK(cfg.reader.path == input);
     CHECK(cfg.reader.format == "txt");
-    CHECK(cfg.writer.path == OUTPUT);
+    CHECK(cfg.writer.path == output);
     CHECK(cfg.writer.format == "txt");
 
     std::filesystem::remove_all(config_dir);
@@ -291,7 +291,7 @@ TEST_CASE("unsupported reader extension is rejected", "[config]") {
     auto config_dir = make_config_dir();
     EnvVar xdg{"XDG_CONFIG_HOME", config_dir.c_str()};
 
-    const char* argv[] = {"app", "--reader-path", "input.epub", "--writer-path", OUTPUT};
+    const char* argv[] = {"app", "--reader-path", "input.epub", "--writer-path", output};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -309,7 +309,7 @@ TEST_CASE("invalid toml config is rejected", "[config]") {
 
     EnvVar xdg{"XDG_CONFIG_HOME", config_dir.c_str()};
 
-    const char* argv[] = {"app", "--reader-path", INPUT, "--writer-path", OUTPUT};
+    const char* argv[] = {"app", "--reader-path", input, "--writer-path", output};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -322,7 +322,7 @@ TEST_CASE("missing config home falls back to defaults", "[config]") {
     EnvVar xdg{"XDG_CONFIG_HOME", nullptr};
     EnvVar home{"HOME", nullptr};
 
-    const char* argv[] = {"app", "--reader-path", INPUT, "--writer-path", OUTPUT};
+    const char* argv[] = {"app", "--reader-path", input, "--writer-path", output};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
     REQUIRE(parsed);
 
@@ -330,9 +330,9 @@ TEST_CASE("missing config home falls back to defaults", "[config]") {
     CHECK(parsed->backend.chat_api.host == "http://localhost:11434");
     CHECK(parsed->postprocessing.provider == "morpheus");
     CHECK(parsed->postprocessing.breves == false);
-    CHECK(parsed->reader.path == INPUT);
+    CHECK(parsed->reader.path == input);
     CHECK(parsed->reader.format == "txt");
-    CHECK(parsed->writer.path == OUTPUT);
+    CHECK(parsed->writer.path == output);
     CHECK(parsed->writer.format == "txt");
 }
 
@@ -394,7 +394,7 @@ TEST_CASE("ollama selected config preserves api key", "[config]") {
 TEST_CASE("unknown chat provider is rejected without implicit config", "[config]") {
     EnvVar provider{"PT_BACKEND_CHAT_PROVIDER", "future-provider"};
 
-    const char* argv[] = {"app", "--reader-path", INPUT, "--writer-path", OUTPUT};
+    const char* argv[] = {"app", "--reader-path", input, "--writer-path", output};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -406,7 +406,7 @@ TEST_CASE("non-positive parallelism is rejected", "[config]") {
     EnvVar xdg{"XDG_CONFIG_HOME", config_dir.c_str()};
 
     const char* argv[] = {"app", "--backend-parallelism", "0",   "--reader-path",
-                          INPUT, "--writer-path",         OUTPUT,};
+                          input, "--writer-path",         output,};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -419,7 +419,7 @@ TEST_CASE("unsupported writer extension is rejected", "[config]") {
     auto config_dir = make_config_dir();
     EnvVar xdg{"XDG_CONFIG_HOME", config_dir.c_str()};
 
-    const char* argv[] = {"app", "--reader-path", INPUT, "--writer-path", "output.docx"};
+    const char* argv[] = {"app", "--reader-path", input, "--writer-path", "output.docx"};
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -688,14 +688,14 @@ TEST_CASE("cli chat provider selects matching provider config before overrides",
                           "--backend-chat-api-key",
                           "cli-key",
                           "--reader-path",
-                          INPUT,
+                          input,
                           "--writer-path",
-                          OUTPUT,};
+                          output,};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
 
-    std::remove(OUTPUT);
+    std::remove(output);
     std::filesystem::remove_all(config_dir);
 }
 
@@ -749,14 +749,14 @@ TEST_CASE("cli openrouter anthropic model override selects messages endpoint", "
                           "--backend-chat-api-key",
                           "cli-key",
                           "--reader-path",
-                          INPUT,
+                          input,
                           "--writer-path",
-                          OUTPUT,};
+                          output,};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
 
-    std::remove(OUTPUT);
+    std::remove(output);
     std::filesystem::remove_all(config_dir);
 }
 
@@ -812,14 +812,14 @@ TEST_CASE("cli chat provider selects opencode config before overrides", "[integr
                           "--backend-chat-api-key",
                           "cli-opencode-key",
                           "--reader-path",
-                          INPUT,
+                          input,
                           "--writer-path",
-                          OUTPUT,};
+                          output,};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
 
-    std::remove(OUTPUT);
+    std::remove(output);
     std::filesystem::remove_all(config_dir);
 }
 
@@ -833,17 +833,17 @@ TEST_CASE("errors on non-existent input file", "[integration]") {
                           ASSETS_DIR // NOLINT(bugprone-suspicious-missing-comma)
                           "/nonexistent.txt",
                           "--writer-path",
-                          OUTPUT,};
+                          output,};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::input_error);
 }
 
 TEST_CASE("errors when parallelism exceeds semaphore capacity", "[integration]") {
     const char* argv[] = {"app",  "--backend-provider",    "stub", "--postprocessor-provider",
-                          "none", "--reader-path",         INPUT,  "--writer-path",
-                          OUTPUT, "--backend-parallelism", "1025",};
+                          "none", "--reader-path",         input,  "--writer-path",
+                          output, "--backend-parallelism", "1025",};
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::usage_error);
 
-    std::remove(OUTPUT);
+    std::remove(output);
 }

@@ -64,12 +64,12 @@ struct PdfWriter::Impl {
     double cursor_y = 0;
     bool open = false;
 
-    static constexpr double kPageWidth = 595.0; // A4
-    static constexpr double kPageHeight = 842.0;
-    static constexpr double kMargin = 50.0;
-    static constexpr double kFontSize = 10.0;
-    static constexpr double kLineHeight = 14.0;
-    static constexpr double kPairGap = 8.0;
+    static constexpr double k_page_width = 595.0; // A4
+    static constexpr double k_page_height = 842.0;
+    static constexpr double k_margin = 50.0;
+    static constexpr double k_font_size = 10.0;
+    static constexpr double k_line_height = 14.0;
+    static constexpr double k_pair_gap = 8.0;
 
     int flush_page() {
         if (ctx == nullptr)
@@ -91,7 +91,7 @@ struct PdfWriter::Impl {
 
     int start_new_page() {
         current_page = new PDFPage();
-        current_page->SetMediaBox(PDFRectangle(0, 0, kPageWidth, kPageHeight));
+        current_page->SetMediaBox(PDFRectangle(0, 0, k_page_width, k_page_height));
         ctx = pdf.StartPageContentContext(current_page);
         if (ctx == nullptr) {
             spdlog::error("cannot start page content context");
@@ -99,28 +99,28 @@ struct PdfWriter::Impl {
             current_page = nullptr;
             return exit_code::output_error;
         }
-        cursor_y = kPageHeight - kMargin;
+        cursor_y = k_page_height - k_margin;
         return 0;
     }
 
     // Writes a single physical line of text, paginating if needed.
     int write_physical_line(const std::string& line,
                             const AbstractContentContext::TextOptions& opts) {
-        if (cursor_y < kMargin + kLineHeight) {
+        if (cursor_y < k_margin + k_line_height) {
             if (auto rc = flush_page(); rc != 0)
                 return rc;
             if (auto rc = start_new_page(); rc != 0)
                 return rc;
         }
-        ctx->WriteText(kMargin, cursor_y, line, opts);
-        cursor_y -= kLineHeight;
+        ctx->WriteText(k_margin, cursor_y, line, opts);
+        cursor_y -= k_line_height;
         return 0;
     }
 
     // Wraps text to fit within the printable width, then writes each wrapped line.
     int write_line(std::string_view text, PDFUsedFont* measure_font,
                    const AbstractContentContext::TextOptions& opts) {
-        static constexpr double kMaxLineWidth = kPageWidth - (2 * kMargin);
+        static constexpr double k_max_line_width = k_page_width - (2 * k_margin);
 
         // Split into space-separated tokens and build wrapped lines greedily.
         std::string current_line;
@@ -144,8 +144,8 @@ struct PdfWriter::Impl {
             // glyph (its right-side bearing is not counted). For wrap decisions this
             // is acceptable: at worst one word is placed closer to the margin than
             // strictly necessary; text never overflows.
-            double advance = measure_font->CalculateTextAdvance(candidate, kFontSize);
-            if (advance > kMaxLineWidth && !current_line.empty()) {
+            double advance = measure_font->CalculateTextAdvance(candidate, k_font_size);
+            if (advance > k_max_line_width && !current_line.empty()) {
                 // Flush the current line and start a new one with this word.
                 if (auto rc = write_physical_line(current_line, opts); rc != 0)
                     return rc;
@@ -197,11 +197,11 @@ PdfWriter::PdfWriter(std::string_view path) : impl_(std::make_unique<Impl>()) {
     }
 
     impl_->open = true;
-    impl_->cursor_y = Impl::kPageHeight - Impl::kMargin;
+    impl_->cursor_y = Impl::k_page_height - Impl::k_margin;
 
     // Open the first page
     impl_->current_page = new PDFPage();
-    impl_->current_page->SetMediaBox(PDFRectangle(0, 0, Impl::kPageWidth, Impl::kPageHeight));
+    impl_->current_page->SetMediaBox(PDFRectangle(0, 0, Impl::k_page_width, Impl::k_page_height));
     impl_->ctx = impl_->pdf.StartPageContentContext(impl_->current_page);
     if (impl_->ctx == nullptr) {
         spdlog::error("cannot start first page content context");
@@ -237,9 +237,9 @@ int PdfWriter::write_pair(std::string_view original, std::string_view translatio
     if (!is_open())
         return exit_code::output_error;
 
-    AbstractContentContext::TextOptions regular_opts(impl_->font, Impl::kFontSize,
+    AbstractContentContext::TextOptions regular_opts(impl_->font, Impl::k_font_size,
                                                      AbstractContentContext::eGray, 0);
-    AbstractContentContext::TextOptions italic_opts(impl_->italic_font, Impl::kFontSize,
+    AbstractContentContext::TextOptions italic_opts(impl_->italic_font, Impl::k_font_size,
                                                     AbstractContentContext::eGray, 0);
 
     if (auto rc = impl_->write_line(original, impl_->font, regular_opts); rc != 0)
@@ -247,7 +247,7 @@ int PdfWriter::write_pair(std::string_view original, std::string_view translatio
     if (auto rc = impl_->write_line(translation, impl_->italic_font, italic_opts); rc != 0)
         return rc;
 
-    impl_->cursor_y -= Impl::kPairGap;
+    impl_->cursor_y -= Impl::k_pair_gap;
     return 0;
 }
 
