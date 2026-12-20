@@ -5,7 +5,6 @@
 #include <functional>
 #include <memory>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -55,6 +54,8 @@ struct Vertex {
 struct Edge {
     Vertex* from;
     Vertex* to;
+
+    bool operator==(const Edge&) const = default;
 };
 
 struct Graph {
@@ -62,4 +63,4 @@ struct Graph {
     std::vector<Vertex*> topological_order;
 };
 
-// TODO: make graph struct, executor struct or functions
+// TODO make executor engine
