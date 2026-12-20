@@ -7,21 +7,24 @@ set_tests_properties(help_flag_exits_successfully PROPERTIES
 )
 
 include(Catch)
+add_compile_definitions(ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
-add_executable(test_graph_order
-    test_graph_order.cpp
+# Mirror src/ under tests/. Graph tests keep their own lightweight executable.
+file(GLOB_RECURSE GRAPH_TESTS CONFIGURE_DEPENDS "graph/test_*.cpp")
+file(GLOB_RECURSE INTEGRATION_TESTS CONFIGURE_DEPENDS "test_*.cpp")
+list(REMOVE_ITEM INTEGRATION_TESTS ${GRAPH_TESTS})
+
+add_executable(test_graph
+    ${GRAPH_TESTS}
+    ../src/graph/graph.cpp
     ../src/graph/order.cpp
 )
-target_include_directories(test_graph_order PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(test_graph_order PRIVATE Catch2::Catch2WithMain)
-catch_discover_tests(test_graph_order)
+target_include_directories(test_graph PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(test_graph PRIVATE Catch2::Catch2WithMain)
+catch_discover_tests(test_graph)
 
 add_executable(test_integration
-    test_translator.cpp
-    test_tokenizer.cpp
-    test_reader.cpp
-    test_pdf_writer.cpp
-    test_text.cpp
+    ${INTEGRATION_TESTS}
     ../src/app.cpp
     ../src/common/process.cpp
     ../src/text/text.cpp
@@ -41,7 +44,11 @@ add_executable(test_integration
 # FREETYPE_INCLUDE_DIR is resolved in the root CMakeLists via find_path.
 # See that file for the full explanation of why the include path must be set
 # explicitly rather than relying on the Freetype::Freetype target.
-target_include_directories(test_integration PRIVATE ${CMAKE_SOURCE_DIR}/src "${FREETYPE_INCLUDE_DIR}")
+target_include_directories(test_integration PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    "${FREETYPE_INCLUDE_DIR}"
+)
 target_link_libraries(test_integration PRIVATE
     Catch2::Catch2WithMain
     CLI11::CLI11
@@ -59,7 +66,6 @@ target_compile_options(test_integration PRIVATE
     # This rewrites them to the real path at compile time.
     $<$<CONFIG:Debug>:-fdebug-prefix-map=/home/vv=/mnt/shared_linux/home_shared>
 )
-target_compile_definitions(test_integration PRIVATE ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 target_compile_definitions(test_integration PRIVATE
     PT_MORPHEUS_PACKAGE_DIR="${PT_MORPHEUS_PACKAGE_DIR}"
     PT_INSTALL_BINDIR="${CMAKE_INSTALL_BINDIR}"
