@@ -15,23 +15,42 @@ void connect(const Edge& edge) {
 };
 
 std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vertex>>& vertices, const std::vector<Edge>& edges) {
-    // Validate if edges contain only listed vertices
     auto vertices_lookup = std::unordered_set<Vertex*>{};
     vertices_lookup.reserve(vertices.size());
 
-    // Validate if edges are unique
-    auto edges_lookup = std::unordered_set<std::pair<Vertex*, Vertex*>>{};
-
+    std::string error{};
     for (const auto& v : vertices) {
         if (!v) {
-            throw std::invalid_argument("Null vertex");
+            error += "Null vertex detected";
+            // No point running further validations
+            return error;
+        }
+        if (!v->parents.empty() || !v->children.empty()) {
+            if (!error.empty()) {
+                error += "; ";
+            }
+            error += std::format("Vertex {} has pre-existing connections.", v->name);
         }
         vertices_lookup.insert(v.get());
     }
-    std::string error{};
+
+    // Validate if edges are unique
+    auto edges_lookup = std::unordered_set<Edge>{};
+    edges_lookup.reserve(edges.size());
+
+    for (const auto& edge : edges) {
+        if (!edges_lookup.insert(edge).second) {
+            error += "Duplicate edge found";
+        }
+    }
+
+    // Validate if edges contain only non-null listed vertices
     for (const auto& [from, to] : edges) {
 
         if (to == nullptr || from == nullptr) {
+            if (!error.empty()) {
+                error += "; ";
+            }
             error += std::format("Edge has null pointer");
             break;
         }

@@ -8,6 +8,9 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <bit>
+#include <cstddef>
+
 
 template <typename Out, typename... Args> using VertexFnTemplate = std::function<Out(Args...)>;
 
@@ -56,6 +59,15 @@ struct Edge {
     Vertex* to;
 
     bool operator==(const Edge&) const = default;
+};
+
+template <>
+struct std::hash<Edge> {
+    std::size_t operator()(const Edge& edge) const noexcept {
+        auto hash = std::hash<Vertex*>{};
+        // Distinguishes from/to and to/from edges
+        return hash(edge.from) ^ std::rotl(hash(edge.to), 1);
+    }
 };
 
 struct Graph {
