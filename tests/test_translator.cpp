@@ -95,9 +95,15 @@ Config get_test_config() {
 } // namespace
 
 TEST_CASE("translates input file to output file", "[integration]") {
-    const char* argv[] = {"app",  "--backend-provider", "stub", "--postprocessor-provider",
-                          "none", "--reader-path",      input,  "--writer-path",
-                          output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "stub",
+        "--postprocessor-provider", "none",
+        "--reader-path", input,
+        "--writer-path", output,
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
 
@@ -405,8 +411,14 @@ TEST_CASE("non-positive parallelism is rejected", "[config]") {
     auto config_dir = make_config_dir();
     EnvVar xdg{"XDG_CONFIG_HOME", config_dir.c_str()};
 
-    const char* argv[] = {"app", "--backend-parallelism", "0",   "--reader-path",
-                          input, "--writer-path",         output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-parallelism", "0",
+        "--reader-path", input,
+        "--writer-path", output,
+    };
+    // clang-format on
     auto parsed = get_config(std::size(argv), const_cast<char**>(argv));
 
     CHECK(!parsed);
@@ -672,25 +684,20 @@ TEST_CASE("cli chat provider selects matching provider config before overrides",
     EnvVar key{"PT_BACKEND_CHAT_API_KEY", nullptr};
 
     auto server_host = test_server.host();
-    const char* argv[] = {"app",
-                          "--backend-provider",
-                          "chat-api",
-                          "--postprocessor-provider",
-                          "none",
-                          "--backend-parallelism",
-                          "1",
-                          "--backend-chat-provider",
-                          "openrouter",
-                          "--backend-chat-host",
-                          server_host.c_str(),
-                          "--backend-chat-model",
-                          "cli-model",
-                          "--backend-chat-api-key",
-                          "cli-key",
-                          "--reader-path",
-                          input,
-                          "--writer-path",
-                          output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "chat-api",
+        "--postprocessor-provider", "none",
+        "--backend-parallelism", "1",
+        "--backend-chat-provider", "openrouter",
+        "--backend-chat-host", server_host.c_str(),
+        "--backend-chat-model", "cli-model",
+        "--backend-chat-api-key", "cli-key",
+        "--reader-path", input,
+        "--writer-path", output,
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
@@ -735,23 +742,19 @@ TEST_CASE("cli openrouter anthropic model override selects messages endpoint", "
     EnvVar key{"PT_BACKEND_CHAT_API_KEY", nullptr};
 
     auto server_host = test_server.host();
-    const char* argv[] = {"app",
-                          "--backend-provider",
-                          "chat-api",
-                          "--postprocessor-provider",
-                          "none",
-                          "--backend-parallelism",
-                          "1",
-                          "--backend-chat-host",
-                          server_host.c_str(),
-                          "--backend-chat-model",
-                          "anthropic/claude-sonnet-4",
-                          "--backend-chat-api-key",
-                          "cli-key",
-                          "--reader-path",
-                          input,
-                          "--writer-path",
-                          output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "chat-api",
+        "--postprocessor-provider", "none",
+        "--backend-parallelism", "1",
+        "--backend-chat-host", server_host.c_str(),
+        "--backend-chat-model", "anthropic/claude-sonnet-4",
+        "--backend-chat-api-key", "cli-key",
+        "--reader-path", input,
+        "--writer-path", output,
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
@@ -796,25 +799,20 @@ TEST_CASE("cli chat provider selects opencode config before overrides", "[integr
     EnvVar key{"PT_BACKEND_CHAT_API_KEY", nullptr};
 
     auto server_host = test_server.host();
-    const char* argv[] = {"app",
-                          "--backend-provider",
-                          "chat-api",
-                          "--postprocessor-provider",
-                          "none",
-                          "--backend-parallelism",
-                          "1",
-                          "--backend-chat-provider",
-                          "opencode",
-                          "--backend-chat-host",
-                          server_host.c_str(),
-                          "--backend-chat-model",
-                          "cli-opencode-model",
-                          "--backend-chat-api-key",
-                          "cli-opencode-key",
-                          "--reader-path",
-                          input,
-                          "--writer-path",
-                          output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "chat-api",
+        "--postprocessor-provider", "none",
+        "--backend-parallelism", "1",
+        "--backend-chat-provider", "opencode",
+        "--backend-chat-host", server_host.c_str(),
+        "--backend-chat-model", "cli-opencode-model",
+        "--backend-chat-api-key", "cli-opencode-key",
+        "--reader-path", input,
+        "--writer-path", output,
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == 0);
     CHECK(called);
@@ -824,24 +822,30 @@ TEST_CASE("cli chat provider selects opencode config before overrides", "[integr
 }
 
 TEST_CASE("errors on non-existent input file", "[integration]") {
-    const char* argv[] = {"app",
-                          "--backend-provider",
-                          "stub",
-                          "--postprocessor-provider",
-                          "none",
-                          "--reader-path",
-                          ASSETS_DIR // NOLINT(bugprone-suspicious-missing-comma)
-                          "/nonexistent.txt",
-                          "--writer-path",
-                          output,};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "stub",
+        "--postprocessor-provider", "none",
+        "--reader-path", ASSETS_DIR "/nonexistent.txt", // NOLINT(bugprone-suspicious-missing-comma)
+        "--writer-path", output,
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::input_error);
 }
 
 TEST_CASE("errors when parallelism exceeds semaphore capacity", "[integration]") {
-    const char* argv[] = {"app",  "--backend-provider",    "stub", "--postprocessor-provider",
-                          "none", "--reader-path",         input,  "--writer-path",
-                          output, "--backend-parallelism", "1025",};
+    // clang-format off
+    const char* argv[] = {
+        "app",
+        "--backend-provider", "stub",
+        "--postprocessor-provider", "none",
+        "--reader-path", input,
+        "--writer-path", output,
+        "--backend-parallelism", "1025",
+    };
+    // clang-format on
 
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::usage_error);
 

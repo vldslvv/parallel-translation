@@ -31,23 +31,23 @@ std::vector<Vertex*> find_cycle(const Graph& graph, const std::vector<Vertex*>& 
     auto loop_in_order = std::vector<Vertex*>{};
 
     while (!stack.empty()) {
-        auto *vertex = stack.back();
+        auto* vertex = stack.back();
         stack.pop_back();
 
-        // Add to cycle print since we want to show tha actual loop even if one elemen is added twice
+        // Add to cycle print since we want to show tha actual loop even if one elemen is added
+        // twice
         loop_in_order.push_back(vertex);
 
         if (!visited.contains(vertex)) {
             visited.insert(vertex);
-        }
-        else {
+        } else {
             break;
         }
 
         // Go through only through the vertices that have degree > 0
         // progress through parents as they are guaranteed to have unprocessed vertices
         // while children might not be a part of the cycle we're looking for
-        for (auto *const p : vertex->parents) {
+        for (auto* const p : vertex->parents) {
             if (in_degree[p] > 0) {
                 stack.push_back(p);
             }

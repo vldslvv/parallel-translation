@@ -5,10 +5,10 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <variant>
 #include <vector>
-#include <utility>
-#include <tuple>
 
 template <typename Out, typename... Args> using VertexFnTemplate = std::function<Out(Args...)>;
 
@@ -26,14 +26,12 @@ template <typename Data> struct Tick {
 };
 
 // Behaviour introduces a type level control of statelessness
-template <typename Function, typename State = void>
-struct BehaviourTemplate {
+template <typename Function, typename State = void> struct BehaviourTemplate {
     Function function;
     State state;
 };
 
-template <typename Function>
-struct BehaviourTemplate<Function, void> {
+template <typename Function> struct BehaviourTemplate<Function, void> {
     Function function;
 };
 

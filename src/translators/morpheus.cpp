@@ -266,7 +266,7 @@ class MorpheusSession {
         auto args = std::vector<std::string>{"-oL", paths_.cruncher, "-L"};
 
         return process_.emplace("stdbuf", std::move(env), std::move(args),
-                         should_suppress_cruncher_output());
+                                should_suppress_cruncher_output());
     }
 
     std::string analyze_raw(const std::string& morpheus_input) {
@@ -312,8 +312,8 @@ class MorpheusSession {
         };
         auto args = std::vector<std::string>{"-L"};
 
-        auto result = run_process(paths_.cruncher, input, env, args,
-                                  should_suppress_cruncher_output());
+        auto result =
+            run_process(paths_.cruncher, input, env, args, should_suppress_cruncher_output());
         spdlog::debug("morpheus: exit={} output_len={}", result.exit_code, result.output.size());
         return result.output;
     }

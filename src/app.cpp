@@ -19,6 +19,7 @@
 #include "common/scope_exit.hpp"
 #include "config.hpp"
 #include "formatters/formatter.hpp"
+#include "graph/types.hpp"
 #include "readers/reader.hpp"
 #include "translators/chat_api.hpp"
 #include "translators/morpheus.hpp"
@@ -26,7 +27,6 @@
 #include "writers/formatted_writer.hpp"
 #include "writers/pdf.hpp"
 #include "writers/writer.hpp"
-#include "graph/types.hpp"
 
 namespace {
 

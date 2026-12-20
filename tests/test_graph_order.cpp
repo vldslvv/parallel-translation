@@ -20,8 +20,7 @@ struct Edge {
 Graph make_graph(std::size_t vertex_count, std::initializer_list<Edge> edges) {
     Graph graph;
     for (std::size_t i = 0; i < vertex_count; ++i)
-        graph.vertices.push_back(
-            std::make_unique<Vertex>(std::to_string(i), TransformBehaviour{}));
+        graph.vertices.push_back(std::make_unique<Vertex>(std::to_string(i), TransformBehaviour{}));
 
     for (auto [from, to] : edges) {
         auto* parent = graph.vertices.at(from).get();
