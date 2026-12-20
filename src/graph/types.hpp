@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 #include <utility>
+#include <tuple>
 
 template <typename Out, typename... Args> using VertexFnTemplate = std::function<Out(Args...)>;
 
@@ -52,6 +53,8 @@ struct Vertex {
     std::vector<Vertex*> children;
     std::vector<Vertex*> parents;
 };
+
+using Edge = std::tuple<Vertex*, Vertex*>;
 
 struct Graph {
     std::vector<std::unique_ptr<Vertex>> vertices;

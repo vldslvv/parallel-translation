@@ -138,6 +138,11 @@ isolating file handling in a smoke test.
 
 ## Dependencies
 
+Building requires CMake 3.30 or newer, Make, Conan 2, and a compiler and
+standard library with C++26 support. GCC 16 with libstdc++ is a tested
+combination. The Makefile passes `compiler.cppstd=26` to Conan for debug,
+release, and profiling builds. You can leave your global Conan profile unchanged.
+
 The Makefile handles Morpheus installation through Conan:
 
 ```sh

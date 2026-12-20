@@ -1,7 +1,7 @@
 CONAN_HOME_DIR := $(abspath $(BUILD_DIR)/conan-home)
 CONAN_SETTINGS := $(CONAN_HOME_DIR)/settings.yml
 CONAN_PROFILE := $(CONAN_HOME_DIR)/profiles/default
-CONAN_CPPSTD := 23
+CONAN_CPPSTD := 26
 CONAN := CONAN_HOME=$(CONAN_HOME_DIR) conan
 MORPHEUS_RECIPE := conan/recipes/morpheus
 MORPHEUS_VERSION := $(shell sed -n 's/^MORPHEUS_VERSION = "\([^"]*\)"/\1/p' conanfile.py)

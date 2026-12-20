@@ -61,9 +61,9 @@ Assume a Debian-like Linux system unless the user says otherwise.
 
 Required system capabilities:
 
-- C++23-capable compiler, usually recent `g++` or `clang++`
+- Compiler and standard library with C++26 support, such as GCC 16 with libstdc++
 - `make`
-- `cmake`
+- CMake 3.30 or newer
 - `python3`
 - Python virtual environment support
 - `pipx` or `pip`
@@ -72,26 +72,8 @@ Required system capabilities:
 
 Project C++ dependencies are managed by Conan. Prefer Conan over manually installing C++ libraries.
 
-The active Conan profile must use C++23:
-
-```ini
-compiler.cppstd=23
-```
-
-Check it with:
-
-```sh
-conan profile show -pr default
-```
-
-If needed, update the default profile. **In Conan v2, there is no `conan profile update` command.** Edit the profile file directly:
-
-```sh
-# Find the profile path:
-conan profile path  # typically ~/.conan2/profiles/default
-# Then edit compiler.cppstd:
-# Change: compiler.cppstd=gnu17  →  compiler.cppstd=23
-```
+The Makefile uses a project-local Conan 2 profile under `build/conan-home`
+and passes `-s compiler.cppstd=26` to `conan install`. Leave the global profile unchanged.
 
 Install Conan in an isolated Python environment. Preferred:
 
@@ -150,7 +132,7 @@ cooling and swap and remains responsive during compilation.
 If compilation fails or the system becomes unresponsive, retry with
 `CMAKE_BUILD_PARALLEL_LEVEL=1`.
 
-**ARM / RPi first-build timeout warning:** When using a non-default C++ standard (e.g. C++23 on a custom profile), Conan has no pre-built binaries for ARM64 and compiles all dependencies (poppler, freetype, spdlog, pdf-writer, etc.) from source. This takes **10+ minutes** and will exceed the default 600-second foreground timeout on most agent hosts. Always start the initial build with `background=true` + `notify_on_complete=true`:
+**ARM / RPi first-build timeout warning:** If compatible ARM64 packages are unavailable for C++26, Conan builds dependencies from source. This can take **10+ minutes** and exceed the default 600-second foreground timeout on most agent hosts. Always start the initial build with `background=true` + `notify_on_complete=true`:
 
 ```sh
 # Instead of running make directly in foreground:
