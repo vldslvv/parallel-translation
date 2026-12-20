@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <expected>
 #include <format>
+#include <memory>
 #include <queue>
 #include <string>
 #include <unordered_map>

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "graph/graph.hpp"
+#include "graph/types.hpp"
 
 namespace {
 
@@ -37,6 +38,7 @@ struct GraphInput {
 
 void check_graph(GraphInput input) {
     std::vector<Vertex*> original;
+    original.reserve(input.vertices.size());
     for (const auto& vertex : input.vertices) {
         original.push_back(vertex.get());
     }

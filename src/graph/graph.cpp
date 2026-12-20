@@ -2,6 +2,7 @@
 #include <graph/types.hpp>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace {

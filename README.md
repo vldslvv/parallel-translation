@@ -163,6 +163,21 @@ path; Morpheus helpers are hidden under `~/.local/libexec/parallel-translation`
 and data is installed under `~/.local/share/parallel-translation`. The installed
 binary uses those private files and does not need the Conan cache at runtime.
 
+## Pre-commit hooks
+
+Run the following command once per clone from the repository root.
+[uv](https://docs.astral.sh/uv/) creates `.venv`, installs the locked
+dependencies, and runs pre-commit to install the Git hook.
+
+```sh
+uv run --locked pre-commit install
+```
+
+The hooks use `clang-format`, `clang-tidy`, and `run-clang-tidy` from your
+`PATH`. Run `make build` before checking C++ files to generate
+`build/Debug/compile_commands.json`. To check all tracked files, run
+`uv run --locked pre-commit run --all-files`.
+
 ## Examples
 
 ```sh

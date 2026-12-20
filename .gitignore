@@ -43,6 +43,9 @@
 # CMake out-of-source build directory
 build/
 
+# uv virtual environment
+.venv/
+
 # Conan generated files
 conan_toolchain.cmake
 conan_provider.cmake
