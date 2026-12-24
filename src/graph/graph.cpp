@@ -3,9 +3,9 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 #include <vector>
-#include <unordered_set>
 
 namespace {
 
@@ -14,7 +14,8 @@ void connect(const Edge& edge) {
     edge.to->parents.push_back(edge.from);
 };
 
-std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vertex>>& vertices, const std::vector<Edge>& edges) {
+std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vertex>>& vertices,
+                                          const std::vector<Edge>& edges) {
     auto vertices_lookup = std::unordered_set<Vertex*>{};
     vertices_lookup.reserve(vertices.size());
 
@@ -60,7 +61,6 @@ std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vert
                 error += "; ";
             }
             error += std::format("{} is not listed", from->name);
-
         }
         if (!vertices_lookup.contains(to)) {
             if (!error.empty()) {
@@ -75,8 +75,7 @@ std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vert
 
 } // namespace
 
-Graph construct(std::vector<std::unique_ptr<Vertex>> vertices,
-                const std::vector<Edge>& edges) {
+Graph construct(std::vector<std::unique_ptr<Vertex>> vertices, const std::vector<Edge>& edges) {
 
     auto maybe_error = validate_graph(vertices, edges);
     if (maybe_error) {

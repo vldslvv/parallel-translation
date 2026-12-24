@@ -1,4 +1,6 @@
 #pragma once
+#include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
@@ -8,11 +10,9 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include <bit>
-#include <cstddef>
 
-
-template <typename Out, typename... Args> using VertexFnTemplate = std::function<Out(Args...)>;
+template <typename Out, typename... Args>
+using VertexFnTemplate = std::function<Out(Args...)>;
 
 // List possible functions
 // TODO: probably have to pass ticks, not just strings
@@ -22,18 +22,21 @@ using SinkFn = VertexFnTemplate<bool, std::string>;
 
 using Counter = std::uint32_t;
 
-template <typename Data> struct Tick {
+template <typename Data>
+struct Tick {
     Counter id;
     Data data;
 };
 
 // Behaviour introduces a type level control of statelessness
-template <typename Function, typename State = void> struct BehaviourTemplate {
+template <typename Function, typename State = void>
+struct BehaviourTemplate {
     Function function;
     State state;
 };
 
-template <typename Function> struct BehaviourTemplate<Function, void> {
+template <typename Function>
+struct BehaviourTemplate<Function, void> {
     Function function;
 };
 
