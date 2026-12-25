@@ -1,7 +1,7 @@
 #pragma once
 
-#include <graph/order.hpp>
-#include <graph/types.hpp>
+#include <graph/generic/order.hpp>
+#include <graph/generic/types.hpp>
 #include <format>
 #include <memory>
 #include <optional>

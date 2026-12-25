@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-#include "graph/types.hpp"
+#include "graph/generic/types.hpp"
 
 TEST_CASE("a vertex owns its supplied name", "[graph][vertex]") {
     std::string name = "Translate text";

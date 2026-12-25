@@ -1,6 +1,6 @@
 #pragma once
 
-#include "graph/types.hpp"
+#include "graph/generic/types.hpp"
 #include <cstddef>
 #include <expected>
 #include <format>

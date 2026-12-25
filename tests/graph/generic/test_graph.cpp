@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "graph/graph.hpp"
+#include "graph/generic/graph.hpp"
 
 namespace {
 

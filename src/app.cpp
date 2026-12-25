@@ -19,7 +19,7 @@
 #include "common/scope_exit.hpp"
 #include "config.hpp"
 #include "formatters/formatter.hpp"
-#include "graph/types.hpp"
+#include "graph/generic/types.hpp"
 #include "readers/reader.hpp"
 #include "translators/chat_api.hpp"
 #include "translators/morpheus.hpp"
