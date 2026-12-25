@@ -209,9 +209,10 @@ int run(int argc, char* argv[]) {
         return exit_code::usage_error;
     }
 
-    Vertex in{"Input", FileInputBehaviour{}};
-    Vertex mid{"Transform", TransformBehaviour{}};
-    Vertex out{"Output", FileOutputBehaviour{}};
+    using TextVertex = Vertex<std::string_view, std::string, bool>;
+    TextVertex in{"Input", InputOperation<std::string_view, std::string>{}};
+    TextVertex mid{"Transform", TransformOperation<std::string>{}};
+    TextVertex out{"Output", OutputOperation<std::string, bool>{}};
 
     // TODO create some constructor/connector function
     // in -> mid edge
@@ -222,8 +223,6 @@ int run(int argc, char* argv[]) {
     mid.children.push_back(&out);
     out.parents.push_back(&mid);
 
-    return 1;
-
-    // return translate_file(*reader, *translator, *postprocessor, formatted_write, config.reader.path,
-    //                       config.backend.parallelism);
+    return translate_file(*reader, *translator, *postprocessor, formatted_write, config.reader.path,
+                          config.backend.parallelism);
 }

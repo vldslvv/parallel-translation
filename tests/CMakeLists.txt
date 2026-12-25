@@ -14,11 +14,7 @@ file(GLOB_RECURSE GRAPH_TESTS CONFIGURE_DEPENDS "graph/test_*.cpp")
 file(GLOB_RECURSE INTEGRATION_TESTS CONFIGURE_DEPENDS "test_*.cpp")
 list(REMOVE_ITEM INTEGRATION_TESTS ${GRAPH_TESTS})
 
-add_executable(test_graph
-    ${GRAPH_TESTS}
-    ../src/graph/graph.cpp
-    ../src/graph/order.cpp
-)
+add_executable(test_graph ${GRAPH_TESTS})
 target_include_directories(test_graph PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(test_graph PRIVATE Catch2::Catch2WithMain)
 catch_discover_tests(test_graph)

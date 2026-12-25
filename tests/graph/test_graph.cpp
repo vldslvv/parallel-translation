@@ -17,7 +17,11 @@
 
 namespace {
 
-using Vertices = std::vector<std::unique_ptr<Vertex>>;
+using TestVertex = Vertex<std::string_view, std::string, bool>;
+using TestEdge = Edge<std::string_view, std::string, bool>;
+using TestGraph = Graph<std::string_view, std::string, bool>;
+using TestTransform = TransformOperation<std::string>;
+using Vertices = std::vector<std::unique_ptr<TestVertex>>;
 using Connections = std::initializer_list<std::pair<std::size_t, std::size_t>>;
 
 // Each character names one vertex. Edge indices distinguish vertices with the same name.
@@ -25,13 +29,13 @@ Vertices make_vertices(std::string_view names) {
     Vertices vertices;
     vertices.reserve(names.size());
     for (char name : names) {
-        vertices.push_back(std::make_unique<Vertex>(std::string(1, name), TransformBehaviour{}));
+        vertices.push_back(std::make_unique<TestVertex>(std::string(1, name), TestTransform{}));
     }
     return vertices;
 }
 
-std::vector<Edge> make_edges(const Vertices& vertices, Connections connections) {
-    std::vector<Edge> edges;
+std::vector<TestEdge> make_edges(const Vertices& vertices, Connections connections) {
+    std::vector<TestEdge> edges;
     edges.reserve(connections.size());
     for (auto [from, to] : connections) {
         edges.push_back({vertices.at(from).get(), vertices.at(to).get()});
@@ -39,8 +43,8 @@ std::vector<Edge> make_edges(const Vertices& vertices, Connections connections) 
     return edges;
 }
 
-std::vector<Vertex*> vertex_pointers(const Vertices& vertices) {
-    std::vector<Vertex*> original;
+std::vector<TestVertex*> vertex_pointers(const Vertices& vertices) {
+    std::vector<TestVertex*> original;
     original.reserve(vertices.size());
     for (const auto& vertex : vertices) {
         original.push_back(vertex.get());
@@ -48,18 +52,18 @@ std::vector<Vertex*> vertex_pointers(const Vertices& vertices) {
     return original;
 }
 
-void check_graph(const Graph& graph, const std::vector<Vertex*>& original,
-                 const std::vector<Edge>& edges) {
+void check_graph(const TestGraph& graph, const std::vector<TestVertex*>& original,
+                 const std::vector<TestEdge>& edges) {
     const auto& order = graph.topological_order;
     REQUIRE(graph.vertices.size() == original.size());
     REQUIRE(order.size() == original.size());
 
     for (auto* vertex : original) {
-        REQUIRE(std::ranges::count(graph.vertices, vertex, &std::unique_ptr<Vertex>::get) == 1);
+        REQUIRE(std::ranges::count(graph.vertices, vertex, &std::unique_ptr<TestVertex>::get) == 1);
         REQUIRE(std::ranges::count(order, vertex) == 1);
         CAPTURE(vertex->name);
-        CHECK(std::ssize(vertex->parents) == std::ranges::count(edges, vertex, &Edge::to));
-        CHECK(std::ssize(vertex->children) == std::ranges::count(edges, vertex, &Edge::from));
+        CHECK(std::ssize(vertex->parents) == std::ranges::count(edges, vertex, &TestEdge::to));
+        CHECK(std::ssize(vertex->children) == std::ranges::count(edges, vertex, &TestEdge::from));
     }
 
     for (auto [from, to] : edges) {
@@ -73,10 +77,25 @@ void check_graph(const Graph& graph, const std::vector<Vertex*>& original,
 } // namespace
 
 TEST_CASE("construct accepts an empty graph", "[graph]") {
-    const auto graph = construct({}, {});
+    const auto graph = construct<std::string_view, std::string, bool>({}, {});
 
     CHECK(graph.vertices.empty());
     CHECK(graph.topological_order.empty());
+}
+
+TEST_CASE("construct orders a graph with integer data", "[graph]") {
+    using IntVertex = Vertex<int, int, int>;
+    std::vector<std::unique_ptr<IntVertex>> vertices;
+    vertices.push_back(std::make_unique<IntVertex>("out", OutputOperation<int, int>{}));
+    vertices.push_back(std::make_unique<IntVertex>("in", InputOperation<int, int>{}));
+    auto* out = vertices[0].get();
+    auto* in = vertices[1].get();
+
+    const auto graph = construct(std::move(vertices), {{in, out}});
+
+    REQUIRE(graph.topological_order.size() == 2);
+    CHECK(graph.topological_order[0] == in);
+    CHECK(graph.topological_order[1] == out);
 }
 
 TEST_CASE("construct includes a single vertex", "[graph]") {
@@ -215,13 +234,13 @@ TEST_CASE("construct rejects a null owned vertex", "[graph][invalid]") {
 
 TEST_CASE("construct rejects a null source", "[graph][invalid]") {
     auto vertices = make_vertices("A");
-    const std::vector<Edge> edges{{nullptr, vertices[0].get()}};
+    const std::vector<TestEdge> edges{{nullptr, vertices[0].get()}};
     CHECK_THROWS_AS(construct(std::move(vertices), edges), std::invalid_argument);
 }
 
 TEST_CASE("construct rejects a null destination", "[graph][invalid]") {
     auto vertices = make_vertices("A");
-    const std::vector<Edge> edges{{vertices[0].get(), nullptr}};
+    const std::vector<TestEdge> edges{{vertices[0].get(), nullptr}};
     CHECK_THROWS_AS(construct(std::move(vertices), edges), std::invalid_argument);
 }
 
@@ -231,32 +250,32 @@ TEST_CASE("construct rejects two null endpoints", "[graph][invalid]") {
 
 TEST_CASE("construct rejects a source outside the graph", "[graph][invalid]") {
     auto vertices = make_vertices("A");
-    Vertex external{"A", TransformBehaviour{}};
-    const std::vector<Edge> edges{{&external, vertices[0].get()}};
+    TestVertex external{"A", TestTransform{}};
+    const std::vector<TestEdge> edges{{&external, vertices[0].get()}};
     CHECK_THROWS_AS(construct(std::move(vertices), edges), std::invalid_argument);
     CHECK(external.children.empty());
 }
 
 TEST_CASE("construct rejects a destination outside the graph", "[graph][invalid]") {
     auto vertices = make_vertices("A");
-    Vertex external{"A", TransformBehaviour{}};
-    const std::vector<Edge> edges{{vertices[0].get(), &external}};
+    TestVertex external{"A", TestTransform{}};
+    const std::vector<TestEdge> edges{{vertices[0].get(), &external}};
     CHECK_THROWS_AS(construct(std::move(vertices), edges), std::invalid_argument);
     CHECK(external.parents.empty());
 }
 
 TEST_CASE("construct rejects two endpoints outside the graph", "[graph][invalid]") {
-    Vertex from{"B", TransformBehaviour{}};
-    Vertex to{"C", TransformBehaviour{}};
+    TestVertex from{"B", TestTransform{}};
+    TestVertex to{"C", TestTransform{}};
     CHECK_THROWS_AS(construct(make_vertices("A"), {{&from, &to}}), std::invalid_argument);
     CHECK(from.children.empty());
     CHECK(to.parents.empty());
 }
 
 TEST_CASE("construct rejects edges with an empty vertex collection", "[graph][invalid]") {
-    Vertex from{"A", TransformBehaviour{}};
-    Vertex to{"B", TransformBehaviour{}};
-    CHECK_THROWS_AS(construct({}, {{&from, &to}}), std::invalid_argument);
+    TestVertex from{"A", TestTransform{}};
+    TestVertex to{"B", TestTransform{}};
+    CHECK_THROWS_AS(construct(Vertices{}, {{&from, &to}}), std::invalid_argument);
     CHECK(from.children.empty());
     CHECK(to.parents.empty());
 }
@@ -265,7 +284,7 @@ TEST_CASE("construct rejects an invalid edge after valid edges without modifying
           "[graph][invalid]") {
     auto vertices = make_vertices("ABC");
     auto edges = make_edges(vertices, {{0, 1}, {1, 2}});
-    Vertex external{"D", TransformBehaviour{}};
+    TestVertex external{"D", TestTransform{}};
     edges.push_back({vertices[2].get(), &external});
     CHECK_THROWS_AS(construct(std::move(vertices), edges), std::invalid_argument);
     CHECK(external.parents.empty());
