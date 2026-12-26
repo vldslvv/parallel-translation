@@ -5,6 +5,7 @@
 #include <expected>
 #include <format>
 #include <memory>
+#include <optional>
 #include <queue>
 #include <string>
 #include <unordered_map>
@@ -77,32 +78,36 @@ std::string format_cycle(const std::vector<Vertex*>& loop_in_order) {
 } // namespace
 
 template <typename Input, typename Data, typename Output>
-std::expected<std::vector<Vertex<Input, Data, Output>*>, std::string>
+std::expected<std::vector<OrderedVertex<Input, Data, Output>>, std::string>
 topological_sort(const std::vector<std::unique_ptr<Vertex<Input, Data, Output>>>& vertices) {
+    using OrderedVertex = ::OrderedVertex<Input, Data, Output>;
     using Vertex = ::Vertex<Input, Data, Output>;
-    auto order = std::vector<Vertex*>{};
+
+    auto order = std::vector<OrderedVertex>{};
     order.reserve(vertices.size());
 
     std::queue<Vertex*> ready;
-    std::unordered_map<Vertex*, std::size_t> in_degree;
+    // How many parents unvisited each vertex has
+    std::unordered_map<Vertex*, std::size_t> in_degree{};
+    // How many unvisited children each parent has
+    std::unordered_map<Vertex*, std::size_t> remaining_children{};
 
-    // Pass though vertices, recording unprocessed parents size
+    // Pass though vertices, recording unprocessed parents and children size
     for (const auto& v : vertices) {
         if (v->parents.empty()) {
             ready.push(v.get());
         }
 
         in_degree[v.get()] = v->parents.size();
+        remaining_children[v.get()] = v->children.size();
     }
 
     // For each vertex ready to be processed, go through children
     // decrement in_degree and queue them if degree is zero
+    // For each parent 
     while (!ready.empty()) {
         auto* v = ready.front();
         ready.pop();
-
-        // Add to order
-        order.push_back(v);
 
         // Process each child
         for (auto* c : v->children) {
@@ -110,6 +115,18 @@ topological_sort(const std::vector<std::unique_ptr<Vertex<Input, Data, Output>>>
                 ready.push(c);
             }
         }
+
+        OrderedVertex ov{.vertex=v, .release_parents={}};
+
+        // Record remaining children and once no children left, record at last child to release
+        for (auto *p : v->parents) {
+            if (--remaining_children.at(p) == 0) {
+                ov.release_parents.push_back(p);
+            }
+        }
+
+        // Add to order
+        order.push_back(std::move(ov));
     }
 
     // If we processed all vertices, we can consider a sorting completed

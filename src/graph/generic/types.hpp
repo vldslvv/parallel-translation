@@ -5,6 +5,7 @@
 #include <deque>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <variant>
@@ -17,7 +18,7 @@ using VertexFnTemplate = std::function<Out(Args...)>;
 template <typename Data>
 using TransformFn = VertexFnTemplate<Data, Data>;
 template <typename Input, typename Data>
-using FileReaderFn = VertexFnTemplate<Data, Input>;
+using FileReaderFn = VertexFnTemplate<std::optional<Data>, Input&>;
 template <typename Data, typename Output>
 using SinkFn = VertexFnTemplate<Output, Data>;
 
@@ -35,7 +36,8 @@ using TickState = std::deque<Tick<Data>>;
 template <typename Input, typename Data>
 struct InputOperation {
     FileReaderFn<Input, Data> function;
-    TickState<Data> state;
+    Input input;
+    bool exhausted = false;
 };
 
 template <typename Data>
@@ -82,16 +84,34 @@ struct std::hash<Edge<Input, Data, Output>> {
 };
 
 template <typename Input, typename Data, typename Output>
+struct OrderedVertex {
+    Vertex<Input, Data, Output>* vertex;
+    // Tells what parents are not used after this vertex in topological order
+    std::vector<Vertex<Input, Data, Output>*> release_parents;
+};
+
+template <typename Input, typename Data, typename Output>
 struct Graph {
     std::vector<std::unique_ptr<Vertex<Input, Data, Output>>> vertices;
-    std::vector<Vertex<Input, Data, Output>*> topological_order;
+    std::vector<OrderedVertex<Input, Data, Output>> topological_order;
     Counter next_tick = 0;
-    bool exhausted = false;
 };
+
+// Indicates that requested vertex can not yield any results
+struct Exhausted {};
+
+template <typename Output>
+using GraphPull = std::variant<Tick<Output>, Exhausted>;
+
+namespace {
+    // TODO: execute tick here
+}
 
 // This function should run though the whole graph and return output from requested vertex or vertices
 template <typename Input, typename Data, typename Output>
-std::vector<Tick<Data>> advance_graph(Graph<Input, Data, Output>& graph,
+std::vector<GraphPull<Output>> advance_graph(Graph<Input, Data, Output>& graph,
                                       const std::vector<Vertex<Input, Data, Output>*>& outputs) {
+    for (auto *v_out : outputs) {
+    }
 
-};
+}

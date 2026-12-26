@@ -18,6 +18,7 @@
 namespace {
 
 using TestVertex = Vertex<std::string_view, std::string, bool>;
+using TestStep = OrderedVertex<std::string_view, std::string, bool>;
 using TestEdge = Edge<std::string_view, std::string, bool>;
 using TestGraph = Graph<std::string_view, std::string, bool>;
 using TestTransform = TransformOperation<std::string>;
@@ -60,17 +61,26 @@ void check_graph(const TestGraph& graph, const std::vector<TestVertex*>& origina
 
     for (auto* vertex : original) {
         REQUIRE(std::ranges::count(graph.vertices, vertex, &std::unique_ptr<TestVertex>::get) == 1);
-        REQUIRE(std::ranges::count(order, vertex) == 1);
+        REQUIRE(std::ranges::count(order, vertex, &TestStep::vertex) == 1);
         CAPTURE(vertex->name);
         CHECK(std::ssize(vertex->parents) == std::ranges::count(edges, vertex, &TestEdge::to));
         CHECK(std::ssize(vertex->children) == std::ranges::count(edges, vertex, &TestEdge::from));
+
+        const auto last_child = std::ranges::find_last_if(order, [vertex](const auto& step) {
+            return std::ranges::contains(vertex->children, step.vertex);
+        });
+        for (auto it = order.begin(); it != order.end(); ++it) {
+            const auto expected = it == last_child.begin() ? 1 : 0;
+            CHECK(std::ranges::count(it->release_parents, vertex) == expected);
+        }
     }
 
     for (auto [from, to] : edges) {
         CAPTURE(from->name, to->name);
         CHECK(std::ranges::count(from->children, to) == 1);
         CHECK(std::ranges::count(to->parents, from) == 1);
-        CHECK(std::ranges::find(order, from) < std::ranges::find(order, to));
+        CHECK(std::ranges::find(order, from, &TestStep::vertex) <
+              std::ranges::find(order, to, &TestStep::vertex));
     }
 }
 
@@ -94,8 +104,8 @@ TEST_CASE("construct orders a graph with integer data", "[graph]") {
     const auto graph = construct(std::move(vertices), {{in, out}});
 
     REQUIRE(graph.topological_order.size() == 2);
-    CHECK(graph.topological_order[0] == in);
-    CHECK(graph.topological_order[1] == out);
+    CHECK(graph.topological_order[0].vertex == in);
+    CHECK(graph.topological_order[1].vertex == out);
 }
 
 TEST_CASE("construct includes a single vertex", "[graph]") {
