@@ -1,5 +1,8 @@
 #pragma once
-#include <generator>
+
+#include <optional>
 #include <string>
 
-std::generator<std::string> split_sentences(std::generator<std::string> chunks);
+#include "reader.hpp"
+
+std::optional<std::string> read_sentence(ReaderState& state);

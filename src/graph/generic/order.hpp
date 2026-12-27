@@ -75,7 +75,7 @@ std::string format_cycle(const std::vector<Vertex*>& loop_in_order) {
     return loop_details;
 }
 
-} // namespace
+} // namespace graph_detail
 
 template <typename Input, typename Data, typename Output>
 std::expected<std::vector<OrderedVertex<Input, Data, Output>>, std::string>
@@ -104,7 +104,7 @@ topological_sort(const std::vector<std::unique_ptr<Vertex<Input, Data, Output>>>
 
     // For each vertex ready to be processed, go through children
     // decrement in_degree and queue them if degree is zero
-    // For each parent 
+    // For each parent
     while (!ready.empty()) {
         auto* v = ready.front();
         ready.pop();
@@ -116,10 +116,10 @@ topological_sort(const std::vector<std::unique_ptr<Vertex<Input, Data, Output>>>
             }
         }
 
-        OrderedVertex ov{.vertex=v, .release_parents={}};
+        OrderedVertex ov{.vertex = v, .release_parents = {}};
 
         // Record remaining children and once no children left, record at last child to release
-        for (auto *p : v->parents) {
+        for (auto* p : v->parents) {
             if (--remaining_children.at(p) == 0) {
                 ov.release_parents.push_back(p);
             }

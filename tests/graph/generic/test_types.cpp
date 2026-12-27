@@ -7,7 +7,8 @@
 
 TEST_CASE("a vertex owns its supplied name", "[graph][vertex]") {
     std::string name = "Translate text";
-    const Vertex<std::string_view, std::string, bool> vertex{name, TransformOperation<std::string>{}};
+    const Vertex<std::string_view, std::string, bool> vertex{name,
+                                                             TransformOperation<std::string>{}};
     name = "Write output";
     CHECK(vertex.name == "Translate text");
 }

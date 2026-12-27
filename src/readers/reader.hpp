@@ -1,12 +1,20 @@
 #pragma once
-#include <expected>
+
+#include <cstddef>
 #include <functional>
-#include <generator>
+#include <optional>
+#include <stdexcept>
 #include <string>
-#include <string_view>
 
-using Reader =
-    std::function<std::generator<std::expected<std::string, std::string>>(std::string_view)>;
+struct ReaderState {
+    std::move_only_function<std::optional<std::string>()> next_chunk;
+    std::string chunk;
+    std::size_t offset = 0;
+};
 
-std::generator<std::expected<std::string, std::string>> txt_reader(std::string_view path);
-std::generator<std::expected<std::string, std::string>> pdf_reader(std::string_view path);
+struct TextReadError : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+ReaderState txt_reader(const std::string& path);
+ReaderState pdf_reader(const std::string& path);

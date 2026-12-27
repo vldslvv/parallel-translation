@@ -14,7 +14,11 @@ file(GLOB_RECURSE GRAPH_TESTS CONFIGURE_DEPENDS "graph/test_*.cpp")
 file(GLOB_RECURSE INTEGRATION_TESTS CONFIGURE_DEPENDS "test_*.cpp")
 list(REMOVE_ITEM INTEGRATION_TESTS ${GRAPH_TESTS})
 
-add_executable(test_graph ${GRAPH_TESTS})
+add_executable(test_graph
+    ${GRAPH_TESTS}
+    ../src/graph/text_translation/graph.cpp
+    ../src/readers/sentence_splitter.cpp
+)
 target_include_directories(test_graph PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(test_graph PRIVATE Catch2::Catch2WithMain)
 catch_discover_tests(test_graph)
@@ -22,6 +26,7 @@ catch_discover_tests(test_graph)
 add_executable(test_integration
     ${INTEGRATION_TESTS}
     ../src/app.cpp
+    ../src/graph/text_translation/graph.cpp
     ../src/common/process.cpp
     ../src/text/text.cpp
     ../src/config.cpp
@@ -34,7 +39,6 @@ add_executable(test_integration
     ../src/readers/pdf.cpp
     ../src/writers/txt.cpp
     ../src/writers/pdf.cpp
-    ../src/writers/formatted_writer.cpp
     ../src/formatters/plain.cpp
 )
 # FREETYPE_INCLUDE_DIR is resolved in the root CMakeLists via find_path.

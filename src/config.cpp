@@ -301,7 +301,7 @@ std::expected<CliOverrides, int> parse_cli_config(int argc, char* argv[], UserCo
         ->capture_default_str();
     app.add_option("--backend-target-lang", cfg.backend.target_lang, "Backend target language")
         ->capture_default_str();
-    app.add_option("--backend-parallelism", cfg.backend.parallelism, "Max concurrent translations")
+    app.add_option("--backend-parallelism", cfg.backend.parallelism, "Sequential graph requires 1")
         ->capture_default_str();
     app.add_option("--log-level", cli.log_level,
                    "Log level: trace/debug/info/warn/error/critical/off");

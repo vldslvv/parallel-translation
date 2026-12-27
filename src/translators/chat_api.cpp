@@ -1,7 +1,7 @@
 #include "chat_api.hpp"
 #include "config.hpp"
+#include "graph/text_translation/types.hpp"
 #include "text/text.hpp"
-#include "translators/translator.hpp"
 
 #include <cstddef>
 #include <httplib.h>
@@ -152,6 +152,11 @@ const ChatApiStyle& chat_api_style(const ChatApiConfig& cfg) {
         .response_content = anthropic_messages_response_content,
     };
 
+    if (cfg.provider == "openrouter" && cfg.api_key.empty())
+        throw std::runtime_error{"chat-api: OpenRouter requires an API key"};
+    if (cfg.provider == "opencode" && cfg.api_key.empty())
+        throw std::runtime_error{"chat-api: OpenCode requires an API key"};
+
     if (cfg.api_style == ollama_chat.name)
         return ollama_chat;
     if (cfg.api_style == openai_chat_completions.name)
@@ -161,89 +166,86 @@ const ChatApiStyle& chat_api_style(const ChatApiConfig& cfg) {
     throw std::runtime_error{"chat-api: unknown api style: " + cfg.api_style};
 }
 
-Translator make_chat_api_translator(const ChatApiConfig& cfg, std::string_view prompt) {
-    if (cfg.provider == "openrouter" && cfg.api_key.empty())
-        throw std::runtime_error{"chat-api: OpenRouter requires an API key"};
-    if (cfg.provider == "opencode" && cfg.api_key.empty())
-        throw std::runtime_error{"chat-api: OpenCode requires an API key"};
-    // chat_api_style returns a reference to a static style object, so this pointer remains valid
-    // after it is captured by the translator lambda below.
-    const ChatApiStyle* style = &chat_api_style(cfg);
+std::string request_completion(const ChatApiConfig& cfg, const ChatApiStyle& style,
+                               std::string_view prompt, std::string_view text) {
+    // TODO: Consider reusing an httplib::Client across calls so repeated remote requests can
+    // keep connections alive. If Translator calls become concurrent, guard shared client state
+    // or use one client per worker/thread.
+    httplib::Client client{cfg.host};
 
-    return [cfg, prompt = std::string{prompt}, style](std::string_view text) -> std::string {
-        // TODO: Consider reusing an httplib::Client across calls so repeated remote requests can
-        // keep connections alive. If Translator calls become concurrent, guard shared client state
-        // or use one client per worker/thread.
-        httplib::Client client{cfg.host};
+    auto request = style.make_request(cfg, prompt, text);
 
-        auto request = style->make_request(cfg, prompt, text);
+    spdlog::debug("chat-api: provider={} style={} POST {} model={} text_len={}\n  request: {}",
+                  cfg.provider, style.name, cfg.endpoint_path, cfg.model, text.size(), text);
+    auto res =
+        client.Post(cfg.endpoint_path, request.headers, request.body.dump(), "application/json");
 
-        spdlog::debug("chat-api: provider={} style={} POST {} model={} text_len={}\n  request: {}",
-                      cfg.provider, style->name, cfg.endpoint_path, cfg.model, text.size(),
-                      std::string{text});
-        auto res = client.Post(cfg.endpoint_path, request.headers, request.body.dump(),
-                               "application/json");
+    if (!res)
+        throw std::runtime_error{"chat-api: no response from " + cfg.host};
+    if (res->status != 200)
+        throw std::runtime_error{"chat-api: HTTP " + std::to_string(res->status) + " — " +
+                                 res->body};
 
-        if (!res)
-            throw std::runtime_error{"chat-api: no response from " + cfg.host};
-        if (res->status != 200)
-            throw std::runtime_error{"chat-api: HTTP " + std::to_string(res->status) + " — " +
-                                     res->body};
-
-        spdlog::debug("chat-api: got response status={} body_len={}", res->status,
-                      res->body.size());
-        auto result = style->response_content(res->body);
-        spdlog::debug("chat-api: response content: {}", result);
-        return trim_right(std::move(result));
-    };
+    spdlog::debug("chat-api: got response status={} body_len={}", res->status, res->body.size());
+    auto result = style.response_content(res->body);
+    spdlog::debug("chat-api: response content: {}", result);
+    return trim_right(std::move(result));
 }
 
 } // namespace
 
-Translator make_chat_api_latin_to_english_translator(const ChatApiConfig& cfg) {
-    return make_chat_api_translator(cfg, translate_latin_to_english_prompt);
+TextTransform make_chat_api_latin_to_english_translator(const ChatApiConfig& cfg) {
+    // chat_api_style returns a reference to a static style object.
+    return TextTransform{
+        [cfg, style = &chat_api_style(cfg)](const auto& inputs) {
+            return request_completion(cfg, *style, translate_latin_to_english_prompt, inputs.at(0));
+        },
+    };
 }
 
-Translator make_chat_api_macron_translator(const ChatApiConfig& cfg) {
+TextTransform make_chat_api_macron_translator(const ChatApiConfig& cfg) {
     // TODO: consider using a dictionary for looking up macrons.
 
     // Whenever we can, we should verify LLM output, and in this case we can superficially do so.
     // While we cannot verify if macrons were placed correctly (unless we use a dictionary),
     // we can verify that the original text hasn't changed, only macrons were added.
     // Compare word by word and place original word in brackets if pair of words mismatch.
-    auto translator = make_chat_api_translator(cfg, add_macrons_to_latin_prompt);
-    auto verified_postprocessor =
-        [translator = std::move(translator)](std::string_view original) -> std::string {
-        auto translation = translator(original);
+    return TextTransform{
+        [cfg, style = &chat_api_style(cfg)](const auto& inputs) {
+            const auto& original = inputs.at(0);
+            auto translation =
+                request_completion(cfg, *style, add_macrons_to_latin_prompt, original);
 
-        // Verify that original text is the same as translated, except for macrons
-        auto original_split = split_words(original);
-        auto translated_split = split_words(translation);
+            // Verify that original text is the same as translated, except for macrons
+            auto original_split = split_words(original);
+            auto translated_split = split_words(translation);
 
-        if (original_split.words.size() != translated_split.words.size()) {
-            spdlog::warn("chat-api macron: word count mismatch\n  original:   {}\n  translated: {}",
-                         std::string{original}, translation);
-            throw std::runtime_error("When splitting words, found mismatch between word count of "
-                                     "original_words and split_words");
-        }
-        if (original_split.separators.size() != translated_split.separators.size()) {
-            spdlog::warn(
-                "chat-api macron: separator count mismatch\n  original:   {}\n  translated: {}",
-                std::string{original}, translation);
-            throw std::runtime_error("When splitting words, found mismatch between separator count "
-                                     "of original_words and split_words");
-        }
-        for (size_t i = 0; i < original_split.words.size(); i++) {
-            if (!compare_words(original_split.words[i], translated_split.words[i])) {
-                spdlog::warn("chat-api macron: word mismatch at index {}: '{}' -> '{}'\n  "
-                             "original:   {}\n  translated: {}",
-                             i, original_split.words[i], translated_split.words[i],
-                             std::string{original}, translation);
-                translated_split.words[i] += "[" + original_split.words[i] + "]";
+            if (original_split.words.size() != translated_split.words.size()) {
+                spdlog::warn(
+                    "chat-api macron: word count mismatch\n  original:   {}\n  translated: {}",
+                    original, translation);
+                throw std::runtime_error(
+                    "When splitting words, found mismatch between word count of "
+                    "original_words and split_words");
             }
-        }
-        return reconstruct(translated_split);
+            if (original_split.separators.size() != translated_split.separators.size()) {
+                spdlog::warn(
+                    "chat-api macron: separator count mismatch\n  original:   {}\n  translated: {}",
+                    original, translation);
+                throw std::runtime_error(
+                    "When splitting words, found mismatch between separator count "
+                    "of original_words and split_words");
+            }
+            for (size_t i = 0; i < original_split.words.size(); i++) {
+                if (!compare_words(original_split.words[i], translated_split.words[i])) {
+                    spdlog::warn("chat-api macron: word mismatch at index {}: '{}' -> '{}'\n  "
+                                 "original:   {}\n  translated: {}",
+                                 i, original_split.words[i], translated_split.words[i], original,
+                                 translation);
+                    translated_split.words[i] += "[" + original_split.words[i] + "]";
+                }
+            }
+            return reconstruct(translated_split);
+        },
     };
-
-    return verified_postprocessor;
 }

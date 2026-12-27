@@ -1,6 +1,7 @@
 #include "writers/pdf.hpp"
 
 #include <PDFWriter/EStatusCode.h>
+#include <expected>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -22,7 +23,8 @@
 #include <utility>
 
 #include "common/exit_codes.hpp"
-#include "writers/formatted_writer.hpp"
+#include "graph/text_translation/types.hpp"
+#include "writers/writer.hpp"
 
 namespace {
 
@@ -251,8 +253,14 @@ int PdfWriter::write_pair(std::string_view original, std::string_view translatio
     return 0;
 }
 
-FormattedWriter make_pdf_formatted_writer(PdfWriter& writer) {
-    return [&writer](std::string_view original, std::string_view translation) -> int {
-        return writer.write_pair(original, translation);
+std::expected<TextSink, int> pdf_writer(const std::string& path) {
+    PdfWriter writer{path};
+    if (!writer.is_open()) {
+        return std::unexpected(exit_code::output_error);
+    }
+
+    auto write = [writer = std::move(writer)](const auto& inputs) mutable {
+        return writer.write_pair(inputs.at(0), inputs.at(1));
     };
+    return TextSink{std::move(write), {}};
 }

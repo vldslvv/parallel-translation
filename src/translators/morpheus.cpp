@@ -1,7 +1,7 @@
 #include "morpheus.hpp"
 #include "common/process.hpp"
+#include "graph/text_translation/types.hpp"
 #include "text/text.hpp"
-#include "translators/translator.hpp"
 
 #include <array>
 #include <cctype>
@@ -329,25 +329,26 @@ class MorpheusSession {
 
 } // namespace
 
-Translator make_morpheus_macron_translator(bool render_breves) {
+TextTransform make_morpheus_macron_translator(bool render_breves) {
     const auto paths = morpheus_runtime_paths();
     const std::string path_env =
         paths.helper_dir + ":" + ((std::getenv("PATH") != nullptr) ? std::getenv("PATH") : "");
-    // Translator is std::function, so the returned lambda must be copyable;
-    // shared_ptr keeps the session alive across lambda copies.
-    const auto session = std::make_shared<MorpheusSession>(paths, path_env);
+    auto session = std::make_unique<MorpheusSession>(paths, path_env);
 
-    return [render_breves, session](std::string_view text) -> std::string {
-        auto split = split_words(text);
-        if (split.words.empty())
-            return std::string{text};
+    return TextTransform{
+        [render_breves, session = std::move(session)](auto inputs) {
+            auto& text = inputs.at(0);
+            auto split = split_words(text);
+            if (split.words.empty())
+                return std::move(text);
 
-        std::vector<std::string> output = session->analyze(split.words, render_breves);
+            std::vector<std::string> output = session->analyze(split.words, render_breves);
 
-        SplitText out{.words = output, .separators = split.separators};
+            SplitText out{.words = output, .separators = split.separators};
 
-        auto reconstructed = reconstruct(out);
-        spdlog::debug("morpheus macron: input: {}\n  output: {}", text, reconstructed);
-        return reconstructed;
+            auto reconstructed = reconstruct(out);
+            spdlog::debug("morpheus macron: input: {}\n  output: {}", text, reconstructed);
+            return reconstructed;
+        },
     };
 }

@@ -14,7 +14,7 @@
 #include <vector>
 
 template <typename Out, typename... Args>
-using VertexFnTemplate = std::function<Out(Args...)>;
+using VertexFnTemplate = std::move_only_function<Out(Args...)>;
 
 // List possible functions
 // TODO: merge with Operation struct for readability
@@ -122,22 +122,24 @@ enum class TickStatus : std::uint8_t {
 
 // This function also cleans up the cache from values that are no longer needed
 template <typename Input, typename Data, typename Output>
-std::vector<Data> get_vertex_inputs(const OrderedVertex<Input, Data, Output>& ov, std::unordered_map<Vertex<Input, Data, Output>*, Data>& intermediate_outputs) {
-        std::vector<Data> inputs{};
-        inputs.reserve(ov.vertex->parents.size());
+std::vector<Data>
+get_vertex_inputs(const OrderedVertex<Input, Data, Output>& ov,
+                  std::unordered_map<Vertex<Input, Data, Output>*, Data>& intermediate_outputs) {
+    std::vector<Data> inputs{};
+    inputs.reserve(ov.vertex->parents.size());
 
-        for (auto* parent : ov.vertex->parents) {
-            // Cleanup the intermediate data if this vertex has parents to release
-            if (std::ranges::contains(ov.release_parents, parent)) {
-                auto input = intermediate_outputs.extract(parent);
-                inputs.push_back(std::move(input.mapped()));
-            } else {
-                const auto& input = intermediate_outputs.at(parent);
-                inputs.push_back(input);
-            }
+    for (auto* parent : ov.vertex->parents) {
+        // Cleanup the intermediate data if this vertex has parents to release
+        if (std::ranges::contains(ov.release_parents, parent)) {
+            auto input = intermediate_outputs.extract(parent);
+            inputs.push_back(std::move(input.mapped()));
+        } else {
+            const auto& input = intermediate_outputs.at(parent);
+            inputs.push_back(input);
         }
+    }
 
-        return inputs;
+    return inputs;
 }
 
 // Side effects on the stateful vertices, such as input and output vertices
@@ -199,19 +201,20 @@ TickStatus execute_tick(Graph<Input, Data, Output>& graph) {
     return TickStatus::Completed;
 };
 
-}
+} // namespace
 
 // This function should run though the whole graph and return output from requested vertex or vertices
 template <typename Input, typename Data, typename Output>
-std::vector<GraphPull<Output>> advance_graph(Graph<Input, Data, Output>& graph,
-                                      const std::vector<Vertex<Input, Data, Output>*>& outputs) {
+std::vector<GraphPull<Output>>
+advance_graph(Graph<Input, Data, Output>& graph,
+              const std::vector<Vertex<Input, Data, Output>*>& outputs) {
     using Vertex = ::Vertex<Input, Data, Output>;
 
     std::vector<GraphPull<Output>> results;
     results.reserve(outputs.size());
     bool exhausted = false;
 
-    for (Vertex *v_out : outputs) {
+    for (Vertex* v_out : outputs) {
         // If output is exhausted, keep bool exhausted unchanged, otherwise set it to false
         // If output vertex has cached output, return from it
         // Otherwise, execute graph tick and then query from output vertex cache again

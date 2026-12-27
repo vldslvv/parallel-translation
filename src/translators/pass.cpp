@@ -1,4 +1,8 @@
-#include <string>
-#include <string_view>
+#include "graph/text_translation/types.hpp"
+#include "translator.hpp"
 
-std::string pass_translator(std::string_view text) { return std::string(text); }
+#include <utility>
+
+TextTransform make_pass_translator() {
+    return TextTransform{[](auto inputs) { return std::move(inputs.at(0)); }};
+}

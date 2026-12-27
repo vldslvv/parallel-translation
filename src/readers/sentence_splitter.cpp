@@ -1,49 +1,47 @@
 #include "sentence_splitter.hpp"
-#include <generator>
-#include <spdlog/spdlog.h>
-#include <string>
+#include "readers/reader.hpp"
 
-// Streaming sentence state intentionally stays together across chunk boundaries.
-// NOLINTNEXTLINE(readability-function-cognitive-complexity)
-std::generator<std::string> split_sentences(std::generator<std::string> chunks) {
+#include <optional>
+#include <string>
+#include <utility>
+
+std::optional<std::string> read_sentence(ReaderState& state) {
     std::string sentence;
     bool prev_was_newline = false;
 
-    for (const auto& chunk : chunks) {
-        for (char c : chunk) {
-            if (c == '\n') {
-                if (prev_was_newline) {
-                    while (!sentence.empty() && sentence.back() == ' ')
-                        sentence.pop_back();
-                    if (!sentence.empty()) {
-                        spdlog::debug("yielding sentence ({} bytes)\n{}", sentence.size(),
-                                      sentence);
-                        co_yield sentence;
-                        sentence.clear();
-                    }
-                } else {
-                    if (!sentence.empty())
-                        sentence += ' ';
-                }
-                prev_was_newline = true;
-                continue;
+    while (state.next_chunk) {
+        if (state.offset == state.chunk.size()) {
+            auto chunk = state.next_chunk();
+            if (!chunk) {
+                state.next_chunk = nullptr;
+                break;
             }
-            prev_was_newline = false;
-            if (sentence.empty() && (c == ' ' || c == '\t'))
-                continue;
-            sentence += c;
-            if (c == '.' || c == '!' || c == '?') {
-                spdlog::debug("yielding sentence ({} bytes)\n{}", sentence.size(), sentence);
-                co_yield sentence;
-                sentence.clear();
-            }
+            state.chunk = std::move(*chunk);
+            state.offset = 0;
+            continue;
         }
+
+        const char c = state.chunk[state.offset++];
+        if (c == '\n') {
+            if (prev_was_newline && !sentence.empty()) {
+                break;
+            }
+            if (!sentence.empty())
+                sentence += ' ';
+            prev_was_newline = true;
+            continue;
+        }
+        prev_was_newline = false;
+        if (sentence.empty() && (c == ' ' || c == '\t'))
+            continue;
+        sentence += c;
+        if (c == '.' || c == '!' || c == '?')
+            return sentence;
     }
 
     while (!sentence.empty() && sentence.back() == ' ')
         sentence.pop_back();
-    if (!sentence.empty()) {
-        spdlog::debug("yielding sentence ({} bytes)\n{}", sentence.size(), sentence);
-        co_yield sentence;
-    }
+    if (sentence.empty())
+        return std::nullopt;
+    return sentence;
 }

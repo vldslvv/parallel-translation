@@ -31,6 +31,7 @@ endif()
 add_executable(parallel-translation
     src/main.cpp
     src/app.cpp
+    src/graph/text_translation/graph.cpp
     src/config.cpp
     src/common/process.cpp
     src/translators/stub.cpp
@@ -43,7 +44,6 @@ add_executable(parallel-translation
     src/readers/pdf.cpp
     src/writers/txt.cpp
     src/writers/pdf.cpp
-    src/writers/formatted_writer.cpp
     src/formatters/plain.cpp
 )
 

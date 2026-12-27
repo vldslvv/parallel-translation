@@ -1,7 +1,11 @@
+#include "readers/reader.hpp"
+#include "readers/sentence_splitter.hpp"
 #include "writers/pdf.hpp"
+#include "writers/writer.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 TEST_CASE("pdf writer creates a file", "[pdf]") {
@@ -16,14 +20,18 @@ TEST_CASE("pdf writer creates a file", "[pdf]") {
     std::remove(out.c_str());
 }
 
-TEST_CASE("pdf formatted writer interface", "[pdf]") {
+TEST_CASE("pdf sink writes a pair", "[pdf]") {
     const std::string out = std::string(ASSETS_DIR) + "/test_formatted.pdf";
     {
-        PdfWriter pw(out);
-        REQUIRE(pw.is_open());
-        auto fw = make_pdf_formatted_writer(pw);
-        CHECK(fw("Original sentence.", "Translated sentence.") == 0);
+        auto sink = pdf_writer(out);
+        REQUIRE(sink.has_value());
+        auto result = sink->function({"Original sentence.", "Translated sentence."});
+        CHECK(std::get<int>(result) == 0);
     }
     REQUIRE(std::filesystem::exists(out));
+    auto reader = pdf_reader(out);
+    CHECK(read_sentence(reader) == "Original sentence.");
+    CHECK(read_sentence(reader) == "Translated sentence.");
+    CHECK(read_sentence(reader) == std::nullopt);
     std::remove(out.c_str());
 }

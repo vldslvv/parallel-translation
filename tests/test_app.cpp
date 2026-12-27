@@ -26,7 +26,7 @@ TEST_CASE("translates input file to output file", "[integration]") {
     auto out = read_file(output);
     CHECK(!out.empty());
     // stub replaces every word with "Stub", separators are preserved
-    CHECK(out.contains("Stub"));
+    CHECK(out.starts_with("Cogito, ergo sum.\nStub, Stub Stub.\n\n"));
 
     std::remove(output);
 }
@@ -45,7 +45,7 @@ TEST_CASE("errors on non-existent input file", "[integration]") {
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::input_error);
 }
 
-TEST_CASE("errors when parallelism exceeds semaphore capacity", "[integration]") {
+TEST_CASE("sequential graph rejects parallel execution", "[integration]") {
     // clang-format off
     const char* argv[] = {
         "app",
@@ -53,7 +53,7 @@ TEST_CASE("errors when parallelism exceeds semaphore capacity", "[integration]")
         "--postprocessor-provider", "none",
         "--reader-path", input,
         "--writer-path", output,
-        "--backend-parallelism", "1025",
+        "--backend-parallelism", "2",
     };
     // clang-format on
 

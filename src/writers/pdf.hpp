@@ -2,8 +2,6 @@
 #include <memory>
 #include <string_view>
 
-#include "writers/formatted_writer.hpp"
-
 class PdfWriter {
   public:
     explicit PdfWriter(std::string_view path);
@@ -23,5 +21,3 @@ class PdfWriter {
     int start_new_page();
     int flush_page();
 };
-
-FormattedWriter make_pdf_formatted_writer(PdfWriter& writer);

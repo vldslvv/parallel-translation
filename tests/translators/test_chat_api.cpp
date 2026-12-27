@@ -78,7 +78,7 @@ TEST_CASE("chat api ollama provider posts to ollama endpoint", "[translator]") {
 
     auto translator = make_chat_api_latin_to_english_translator(cfg);
 
-    CHECK(translator("Salve") == "Hello");
+    CHECK(translator.function({"Salve"}) == "Hello");
     CHECK(called);
 }
 
@@ -109,7 +109,7 @@ TEST_CASE("chat api openrouter provider posts to chat completions with bearer au
 
     auto translator = make_chat_api_latin_to_english_translator(cfg);
 
-    CHECK(translator("Salve") == "Hello");
+    CHECK(translator.function({"Salve"}) == "Hello");
     CHECK(called);
 }
 
@@ -140,7 +140,7 @@ TEST_CASE("chat api opencode provider posts to chat completions with bearer auth
 
     auto translator = make_chat_api_latin_to_english_translator(cfg);
 
-    CHECK(translator("Salve") == "Hello");
+    CHECK(translator.function({"Salve"}) == "Hello");
     CHECK(called);
 }
 
@@ -176,7 +176,7 @@ TEST_CASE("chat api openrouter anthropic style posts to messages with bearer aut
 
     auto translator = make_chat_api_latin_to_english_translator(cfg);
 
-    CHECK(translator("Salve") == "Hello");
+    CHECK(translator.function({"Salve"}) == "Hello");
     CHECK(called);
 }
 

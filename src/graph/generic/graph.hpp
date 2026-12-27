@@ -1,11 +1,12 @@
 #pragma once
 
+#include <format>
 #include <graph/generic/order.hpp>
 #include <graph/generic/types.hpp>
-#include <format>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -25,6 +26,13 @@ std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vert
     vertices_lookup.reserve(vertices.size());
 
     std::string error{};
+    auto append_error = [&](const std::string& message) {
+        if (!error.empty()) {
+            error += "; ";
+        }
+        error += message;
+    };
+
     for (const auto& v : vertices) {
         if (!v) {
             error += "Null vertex detected";
@@ -32,10 +40,7 @@ std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vert
             return error;
         }
         if (!v->parents.empty() || !v->children.empty()) {
-            if (!error.empty()) {
-                error += "; ";
-            }
-            error += std::format("Vertex {} has pre-existing connections.", v->name);
+            append_error(std::format("Vertex {} has pre-existing connections.", v->name));
         }
         vertices_lookup.insert(v.get());
     }
@@ -54,35 +59,27 @@ std::optional<std::string> validate_graph(const std::vector<std::unique_ptr<Vert
     for (const auto& [from, to] : edges) {
 
         if (to == nullptr || from == nullptr) {
-            if (!error.empty()) {
-                error += "; ";
-            }
-            error += std::format("Edge has null pointer");
+            append_error("Edge has null pointer");
             break;
         }
 
         if (!vertices_lookup.contains(from)) {
-            if (!error.empty()) {
-                error += "; ";
-            }
-            error += std::format("{} is not listed", from->name);
+            append_error(std::format("{} is not listed", from->name));
         }
         if (!vertices_lookup.contains(to)) {
-            if (!error.empty()) {
-                error += "; ";
-            }
-            error += std::format("{} is not listed", to->name);
+            append_error(std::format("{} is not listed", to->name));
         }
     }
 
     return error.empty() ? std::nullopt : std::optional(error);
 }
 
-} // namespace
+} // namespace graph_detail
 
 template <typename Input, typename Data, typename Output>
-Graph<Input, Data, Output> construct(std::vector<std::unique_ptr<Vertex<Input, Data, Output>>> vertices,
-                                     const std::vector<Edge<Input, Data, Output>>& edges) {
+Graph<Input, Data, Output>
+construct(std::vector<std::unique_ptr<Vertex<Input, Data, Output>>> vertices,
+          const std::vector<Edge<Input, Data, Output>>& edges) {
 
     auto maybe_error = graph_detail::validate_graph(vertices, edges);
     if (maybe_error) {

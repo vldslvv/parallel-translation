@@ -1,22 +1,31 @@
+#include "formatters/formatter.hpp"
+#include "graph/text_translation/types.hpp"
 #include "writer.hpp"
+
 #include <expected>
+#include <fstream>
 #include <spdlog/spdlog.h>
-#include <string_view>
+#include <string>
+#include <utility>
 
-StreamWriter::StreamWriter(std::string_view path) : file_{std::string{path}}, path_{path} {
-    if (file_)
-        spdlog::debug("opened {} for writing", path_);
-    else
-        spdlog::error("cannot open file: {}", path_);
+#include "common/exit_codes.hpp"
+
+std::expected<TextSink, int> txt_writer(const std::string& path, Formatter format) {
+    std::ofstream file{path};
+    if (!file) {
+        spdlog::error("cannot open output file: {}", path);
+        return std::unexpected(exit_code::output_error);
+    }
+    spdlog::debug("opened {} for writing", path);
+
+    auto write = [file = std::move(file), path,
+                  format = std::move(format)](const auto& inputs) mutable {
+        file << format(inputs.at(0), inputs.at(1));
+        if (!file) {
+            spdlog::error("failed to write to: {}", path);
+            return exit_code::output_error;
+        }
+        return exit_code::success;
+    };
+    return TextSink{std::move(write), {}};
 }
-
-bool StreamWriter::is_open() const { return file_.is_open(); }
-
-std::expected<void, std::string> StreamWriter::write(std::string_view chunk) {
-    file_ << chunk;
-    if (!file_)
-        return std::unexpected{"failed to write to: " + path_};
-    return {};
-}
-
-StreamWriter txt_writer(std::string_view path) { return StreamWriter{path}; }
