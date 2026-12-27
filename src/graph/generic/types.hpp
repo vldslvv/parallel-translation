@@ -207,6 +207,10 @@ std::vector<GraphPull<Output>> advance_graph(Graph<Input, Data, Output>& graph,
                                       const std::vector<Vertex<Input, Data, Output>*>& outputs) {
     using Vertex = ::Vertex<Input, Data, Output>;
 
+    std::vector<GraphPull<Output>> results;
+    results.reserve(outputs.size());
+    bool exhausted = false;
+
     for (Vertex *v_out : outputs) {
         // If output is exhausted, keep bool exhausted unchanged, otherwise set it to false
         // If output vertex has cached output, return from it
@@ -216,8 +220,18 @@ std::vector<GraphPull<Output>> advance_graph(Graph<Input, Data, Output>& graph,
         auto& op = std::get<OutputOperation<Data, Output>>(v_out->operation);
         auto& cache = op.state;
 
-        if (cache.empty()) {
-            auto result = execute_tick(graph);
+        if (cache.empty() && !exhausted) {
+            exhausted = execute_tick(graph) == TickStatus::Exhausted;
         }
+
+        if (cache.empty()) {
+            results.emplace_back(Exhausted{});
+            continue;
+        }
+
+        results.emplace_back(std::move(cache.front()));
+        cache.pop_front();
     }
+
+    return results;
 }

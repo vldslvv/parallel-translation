@@ -2,6 +2,7 @@
 
 #include <chrono>
 
+#include <cstddef>
 #include <deque>
 #include <exception>
 #include <expected>
@@ -13,6 +14,7 @@
 #include <spdlog/spdlog.h>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "common/exit_codes.hpp"
@@ -209,10 +211,11 @@ int run(int argc, char* argv[]) {
         return exit_code::usage_error;
     }
 
-    using TextVertex = Vertex<std::string_view, std::string, bool>;
+    using TextOutput = std::variant<bool, std::string, std::size_t>;
+    using TextVertex = Vertex<std::string_view, std::string, TextOutput>;
     TextVertex in{"Input", InputOperation<std::string_view, std::string>{}};
     TextVertex mid{"Transform", TransformOperation<std::string>{}};
-    TextVertex out{"Output", OutputOperation<std::string, bool>{}};
+    TextVertex out{"Output", OutputOperation<std::string, TextOutput>{}};
 
     // TODO create some constructor/connector function
     // in -> mid edge

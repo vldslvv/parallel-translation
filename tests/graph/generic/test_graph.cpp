@@ -7,10 +7,12 @@
 #include <initializer_list>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "graph/generic/graph.hpp"
@@ -240,6 +242,68 @@ TEST_CASE("construct rejects a null owned vertex", "[graph][invalid]") {
     auto vertices = make_vertices("A");
     vertices.push_back(nullptr);
     CHECK_THROWS_AS(construct(std::move(vertices), {}), std::invalid_argument);
+}
+
+TEST_CASE("advance_graph pulls requested outputs in order", "[graph][advance_graph]") {
+    using Sink = OutputOperation<std::string, bool>;
+    auto vertices = make_vertices("ITAB");
+    auto* a = vertices[2].get();
+    auto* b = vertices[3].get();
+    int reads = 0;
+    auto read = [&](std::string_view& input) -> std::optional<std::string> {
+        ++reads;
+        if (input.empty()) {
+            return std::nullopt;
+        }
+        std::string value{input.front()};
+        input.remove_prefix(1);
+        return value;
+    };
+    vertices[0]->operation = InputOperation<std::string_view, std::string>{read, "ab"};
+    vertices[1]->operation = TestTransform{[](auto values) { return values.at(0) + "!"; }};
+    a->operation = Sink{[](auto values) { return values.at(0) == "a!"; }};
+    b->operation = Sink{[](auto values) { return values.at(0) == "b!"; }};
+    const auto edges = make_edges(vertices, {{0, 1}, {1, 2}, {1, 3}});
+    auto graph = construct(std::move(vertices), edges);
+
+    auto check_tick = [](const GraphPull<bool>& result, Counter id, bool value) {
+        const auto& tick = std::get<Tick<bool>>(result);
+        CHECK(tick.id == id);
+        CHECK(tick.data == value);
+    };
+
+    SECTION("an empty request does not advance the graph") {
+        CHECK(advance_graph(graph, {}).empty());
+        CHECK(reads == 0);
+        CHECK(graph.next_tick == 0);
+    }
+
+    SECTION("multiple outputs share one tick and follow request order") {
+        const auto results = advance_graph(graph, {b, a});
+        REQUIRE(results.size() == 2);
+        check_tick(results[0], 0, false);
+        check_tick(results[1], 0, true);
+        CHECK(graph.next_tick == 1);
+    }
+
+    SECTION("cached outputs drain in FIFO order even after exhaustion") {
+        check_tick(advance_graph(graph, {a}).at(0), 0, true);
+        check_tick(advance_graph(graph, {a}).at(0), 1, false);
+        check_tick(advance_graph(graph, {b}).at(0), 0, false);
+        CHECK(reads == 2);
+
+        const auto mixed = advance_graph(graph, {a, b});
+        REQUIRE(mixed.size() == 2);
+        CHECK(std::holds_alternative<Exhausted>(mixed[0]));
+        check_tick(mixed[1], 1, true);
+
+        const auto drained = advance_graph(graph, {a, b});
+        REQUIRE(drained.size() == 2);
+        CHECK(std::holds_alternative<Exhausted>(drained[0]));
+        CHECK(std::holds_alternative<Exhausted>(drained[1]));
+        CHECK(reads == 3);
+        CHECK(graph.next_tick == 2);
+    }
 }
 
 TEST_CASE("construct rejects a null source", "[graph][invalid]") {
