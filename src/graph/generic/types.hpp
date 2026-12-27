@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -7,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -15,12 +17,13 @@ template <typename Out, typename... Args>
 using VertexFnTemplate = std::function<Out(Args...)>;
 
 // List possible functions
+// TODO: merge with Operation struct for readability
 template <typename Data>
-using TransformFn = VertexFnTemplate<Data, Data>;
+using TransformFn = VertexFnTemplate<Data, std::vector<Data>>;
 template <typename Input, typename Data>
 using FileReaderFn = VertexFnTemplate<std::optional<Data>, Input&>;
 template <typename Data, typename Output>
-using SinkFn = VertexFnTemplate<Output, Data>;
+using SinkFn = VertexFnTemplate<Output, std::vector<Data>>;
 
 using Counter = std::uint32_t;
 
@@ -48,7 +51,7 @@ struct TransformOperation {
 template <typename Data, typename Output>
 struct OutputOperation {
     SinkFn<Data, Output> function;
-    TickState<Data> state;
+    TickState<Output> state;
 };
 
 template <typename Input, typename Data, typename Output>
@@ -104,14 +107,117 @@ template <typename Output>
 using GraphPull = std::variant<Tick<Output>, Exhausted>;
 
 namespace {
-    // TODO: execute tick here
+
+// Encapsulate function selection when visiting a vertex variant
+// Essentially switch to proper function overload when visiting input, transform and output operations
+template <typename... Functions>
+struct VisitFunctions : Functions... {
+    using Functions::operator()...;
+};
+
+enum class TickStatus : std::uint8_t {
+    Completed,
+    Exhausted,
+};
+
+// This function also cleans up the cache from values that are no longer needed
+template <typename Input, typename Data, typename Output>
+std::vector<Data> get_vertex_inputs(const OrderedVertex<Input, Data, Output>& ov, std::unordered_map<Vertex<Input, Data, Output>*, Data>& intermediate_outputs) {
+        std::vector<Data> inputs{};
+        inputs.reserve(ov.vertex->parents.size());
+
+        for (auto* parent : ov.vertex->parents) {
+            // Cleanup the intermediate data if this vertex has parents to release
+            if (std::ranges::contains(ov.release_parents, parent)) {
+                auto input = intermediate_outputs.extract(parent);
+                inputs.push_back(std::move(input.mapped()));
+            } else {
+                const auto& input = intermediate_outputs.at(parent);
+                inputs.push_back(input);
+            }
+        }
+
+        return inputs;
+}
+
+// Side effects on the stateful vertices, such as input and output vertices
+// goes through the topological order, and writes the results into map that serves as a cache
+// cache is cleared when not needed
+template <typename Input, typename Data, typename Output>
+TickStatus execute_tick(Graph<Input, Data, Output>& graph) {
+    using Vertex = ::Vertex<Input, Data, Output>;
+    using OrderedVertex = ::OrderedVertex<Input, Data, Output>;
+    // We can only have Data in intermediate outputs
+    std::unordered_map<Vertex*, Data> intermediate_outputs{};
+
+    for (const OrderedVertex& ov : graph.topological_order) {
+        auto vertex_ops = VisitFunctions{
+            [&](InputOperation<Input, Data>& op) -> TickStatus {
+                if (op.exhausted) {
+                    return TickStatus::Exhausted;
+                }
+                auto data = op.function(op.input);
+                op.exhausted = !data.has_value();
+
+                if (op.exhausted) {
+                    return TickStatus::Exhausted;
+                }
+
+                intermediate_outputs.emplace(ov.vertex, std::move(*data));
+                return TickStatus::Completed;
+            },
+            [&](TransformOperation<Data>& op) -> TickStatus {
+                auto inputs = get_vertex_inputs(ov, intermediate_outputs);
+                auto data = op.function(std::move(inputs));
+                intermediate_outputs.emplace(ov.vertex, std::move(data));
+
+                return TickStatus::Completed;
+            },
+            // Output doesn't return directly, but expects consumer to get the value from
+            // cached outputs. This is done for consistent output retrieval and the fact
+            // that we don't necessarily pull all the group outpus at once
+            [&](OutputOperation<Data, Output>& op) -> TickStatus {
+                auto inputs = get_vertex_inputs(ov, intermediate_outputs);
+                auto output = op.function(std::move(inputs));
+                auto tick = Tick<Output>{
+                    .id = graph.next_tick,
+                    .data = std::move(output),
+                };
+                op.state.push_back(std::move(tick));
+
+                return TickStatus::Completed;
+            },
+        };
+
+        auto result = ov.vertex->operation.visit(vertex_ops);
+        if (result == TickStatus::Exhausted) {
+            return result;
+        }
+    }
+
+    ++graph.next_tick;
+    return TickStatus::Completed;
+};
+
 }
 
 // This function should run though the whole graph and return output from requested vertex or vertices
 template <typename Input, typename Data, typename Output>
 std::vector<GraphPull<Output>> advance_graph(Graph<Input, Data, Output>& graph,
                                       const std::vector<Vertex<Input, Data, Output>*>& outputs) {
-    for (auto *v_out : outputs) {
-    }
+    using Vertex = ::Vertex<Input, Data, Output>;
 
+    for (Vertex *v_out : outputs) {
+        // If output is exhausted, keep bool exhausted unchanged, otherwise set it to false
+        // If output vertex has cached output, return from it
+        // Otherwise, execute graph tick and then query from output vertex cache again
+        // If the queue is still empty, return exhausted
+
+        auto& op = std::get<OutputOperation<Data, Output>>(v_out->operation);
+        auto& cache = op.state;
+
+        if (cache.empty()) {
+            auto result = execute_tick(graph);
+        }
+    }
 }
