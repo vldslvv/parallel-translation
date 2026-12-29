@@ -20,6 +20,8 @@ CheckOptions:
   # Use PascalCase for types.
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
+  # Allow snake_case for predicate traits such as is_stateful.
+  readability-identifier-naming.StructIgnoredRegexp: '^(is|has)_[a-z][a-z0-9]*(_[a-z0-9]+)*$'
   readability-identifier-naming.EnumCase: CamelCase
   readability-identifier-naming.TypeAliasCase: CamelCase
 

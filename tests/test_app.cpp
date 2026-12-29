@@ -45,7 +45,7 @@ TEST_CASE("errors on non-existent input file", "[integration]") {
     CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::input_error);
 }
 
-TEST_CASE("sequential graph rejects parallel execution", "[integration]") {
+TEST_CASE("translation graph accepts a parallelism override", "[integration]") {
     // clang-format off
     const char* argv[] = {
         "app",
@@ -57,7 +57,8 @@ TEST_CASE("sequential graph rejects parallel execution", "[integration]") {
     };
     // clang-format on
 
-    CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::usage_error);
+    CHECK(run(std::size(argv), const_cast<char**>(argv)) == exit_code::success);
+    CHECK(read_file(output).starts_with("Cogito, ergo sum.\nStub, Stub Stub.\n\n"));
 
     std::remove(output);
 }

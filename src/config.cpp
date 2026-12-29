@@ -215,7 +215,9 @@ std::expected<void, int> load_file_config(UserConfig& cfg) {
     return {};
 }
 
-void apply_chat_api_overrides(UserConfig& cfg, std::string_view host, std::string_view model,
+void apply_chat_api_overrides(UserConfig& cfg,
+                              std::string_view host,
+                              std::string_view model,
                               std::string_view api_key) {
     auto* selected = provider_user_config(cfg, cfg.backend_chat_api_provider);
     if (selected == nullptr)
@@ -301,7 +303,8 @@ std::expected<CliOverrides, int> parse_cli_config(int argc, char* argv[], UserCo
         ->capture_default_str();
     app.add_option("--backend-target-lang", cfg.backend.target_lang, "Backend target language")
         ->capture_default_str();
-    app.add_option("--backend-parallelism", cfg.backend.parallelism, "Sequential graph requires 1")
+    app.add_option("--backend-parallelism", cfg.backend.parallelism,
+                   "Maximum concurrent graph ticks")
         ->capture_default_str();
     app.add_option("--log-level", cli.log_level,
                    "Log level: trace/debug/info/warn/error/critical/off");

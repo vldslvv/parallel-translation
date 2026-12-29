@@ -120,7 +120,8 @@ struct PdfWriter::Impl {
     }
 
     // Wraps text to fit within the printable width, then writes each wrapped line.
-    int write_line(std::string_view text, PDFUsedFont* measure_font,
+    int write_line(std::string_view text,
+                   PDFUsedFont* measure_font,
                    const AbstractContentContext::TextOptions& opts) {
         static constexpr double k_max_line_width = k_page_width - (2 * k_margin);
 

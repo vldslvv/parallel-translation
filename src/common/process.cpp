@@ -42,9 +42,11 @@ void exec_child(const std::string& binary_path,
 // and provide text output from stdout
 // Executable path and stdin text are distinct roles in this process API.
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-ProcessResult run_process(const std::string& binary_path, const std::string& input,
+ProcessResult run_process(const std::string& binary_path,
+                          const std::string& input,
                           const std::vector<std::pair<std::string, std::string>>& env_vars,
-                          const std::vector<std::string>& args, bool suppress_output) {
+                          const std::vector<std::string>& args,
+                          bool suppress_output) {
     int pipe_in[2];
     int pipe_out[2];
 
@@ -139,7 +141,8 @@ ProcessResult run_process(const std::string& binary_path, const std::string& inp
 PersistentProcess::PersistentProcess(
     const std::string& binary_path,
     const std::vector<std::pair<std::string, std::string>>& env_vars,
-    const std::vector<std::string>& args, bool suppress_output) {
+    const std::vector<std::string>& args,
+    bool suppress_output) {
     int pipe_in[2];
     int pipe_out[2];
 

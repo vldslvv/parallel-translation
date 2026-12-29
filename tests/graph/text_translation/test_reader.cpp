@@ -45,8 +45,10 @@ TEST_CASE("text input reads one sentence per tick", "[graph][reader]") {
                 "output", TextSink{[](auto values) { return std::move(values.at(0)); }, {}}))
             .get();
     TextGraph graph = construct(std::move(vertices), {{in, out}});
+    GraphState state{};
+    GraphParallelState parallel_state{graph, state, 1};
     auto pull = [&] {
-        auto results = advance_graph(graph, {out});
+        auto results = advance_graph(graph, state, parallel_state, {out});
         return std::get<std::string>(std::get<Tick<TextOutput>>(results.at(0)).data);
     };
 
@@ -57,14 +59,16 @@ TEST_CASE("text input reads one sentence per tick", "[graph][reader]") {
 
     SECTION("EOF flushes a partial sentence exactly once") {
         CHECK(pull() == "Last sentence");
-        CHECK(std::holds_alternative<Exhausted>(advance_graph(graph, {out}).at(0)));
-        CHECK(std::holds_alternative<Exhausted>(advance_graph(graph, {out}).at(0)));
-        CHECK(graph.next_tick == 3);
+        CHECK(std::holds_alternative<Exhausted>(
+            advance_graph(graph, state, parallel_state, {out}).at(0)));
+        CHECK(std::holds_alternative<Exhausted>(
+            advance_graph(graph, state, parallel_state, {out}).at(0)));
+        CHECK(state.next_tick == 3);
     }
     SECTION("a read failure does not emit a partial sentence") {
         fail = true;
         CHECK_THROWS_MATCHES(pull(), TextReadError, Catch::Matchers::Message("read failed"));
-        CHECK(graph.next_tick == 2);
+        CHECK(state.next_tick == 2);
     }
     CHECK(reads == 3);
 }

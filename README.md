@@ -34,7 +34,7 @@ breves = false
 provider = "chat-api"
 source_lang = "la"
 target_lang = "en"
-parallelism = 1
+parallelism = 4
 
 [backend.chat_api]
 provider = "ollama"

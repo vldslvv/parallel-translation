@@ -26,7 +26,7 @@ struct BackendConfig {
     std::string provider = "chat-api";
     std::string source_lang = "la";
     std::string target_lang = "en";
-    int parallelism = 1;
+    int parallelism = 4;
     ChatApiConfig chat_api;
 };
 

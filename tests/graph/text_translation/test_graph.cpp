@@ -31,7 +31,7 @@ TEST_CASE("translation graph joins independent branches and stops on writer fail
     };
 
     const int result = run_translation_graph(std::move(read), std::move(postprocess),
-                                             std::move(translate), std::move(write));
+                                             std::move(translate), std::move(write), 1);
     CHECK(result == exit_code::output_error);
     CHECK(reads == 1);
 }

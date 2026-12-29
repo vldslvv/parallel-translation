@@ -4,7 +4,9 @@
 #include <catch2/matchers/catch_matchers_exception.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <future>
 #include <initializer_list>
 #include <iterator>
 #include <memory>
@@ -57,7 +59,8 @@ std::vector<TestVertex*> vertex_pointers(const Vertices& vertices) {
     return original;
 }
 
-void check_graph(const TestGraph& graph, const std::vector<TestVertex*>& original,
+void check_graph(const TestGraph& graph,
+                 const std::vector<TestVertex*>& original,
                  const std::vector<TestEdge>& edges) {
     const auto& order = graph.topological_order;
     REQUIRE(graph.vertices.size() == original.size());
@@ -267,6 +270,7 @@ TEST_CASE("advance_graph pulls requested outputs in order", "[graph][advance_gra
     b->operation = Sink{[](auto values) { return values.at(0) == "b!"; }};
     const auto edges = make_edges(vertices, {{0, 1}, {1, 2}, {1, 3}});
     auto graph = construct(std::move(vertices), edges);
+    GraphState state{};
 
     auto check_tick = [](const GraphPull<bool>& result, Counter id, bool value) {
         const auto& tick = std::get<Tick<bool>>(result);
@@ -274,37 +278,111 @@ TEST_CASE("advance_graph pulls requested outputs in order", "[graph][advance_gra
         CHECK(tick.data == value);
     };
 
+    SECTION("parallel state initializes ordered gates before the first pull") {
+        state.next_tick = 7;
+        b->has_ordering = true;
+        GraphParallelState parallel_state{graph, state, 1};
+        REQUIRE(parallel_state.gates.size() == 1);
+        CHECK(parallel_state.gates.at(b) == state.next_tick);
+        CHECK_THROWS_AS(GraphParallelState(graph, state, 0), std::invalid_argument);
+    }
+
     SECTION("an empty request does not advance the graph") {
-        CHECK(advance_graph(graph, {}).empty());
+        GraphParallelState parallel_state{graph, state, 1};
+        CHECK(advance_graph(graph, state, parallel_state, {}).empty());
         CHECK(reads == 0);
-        CHECK(graph.next_tick == 0);
+        CHECK(state.next_tick == 0);
     }
 
     SECTION("multiple outputs share one tick and follow request order") {
-        const auto results = advance_graph(graph, {b, a});
+        GraphParallelState parallel_state{graph, state, 1};
+        const auto results = advance_graph(graph, state, parallel_state, {b, a});
         REQUIRE(results.size() == 2);
         check_tick(results[0], 0, false);
         check_tick(results[1], 0, true);
-        CHECK(graph.next_tick == 1);
+        CHECK(state.next_tick == 1);
     }
 
     SECTION("cached outputs drain in FIFO order even after exhaustion") {
-        check_tick(advance_graph(graph, {a}).at(0), 0, true);
-        check_tick(advance_graph(graph, {a}).at(0), 1, false);
-        check_tick(advance_graph(graph, {b}).at(0), 0, false);
+        GraphParallelState parallel_state{graph, state, 1};
+        check_tick(advance_graph(graph, state, parallel_state, {a}).at(0), 0, true);
+        check_tick(advance_graph(graph, state, parallel_state, {a}).at(0), 1, false);
+        check_tick(advance_graph(graph, state, parallel_state, {b}).at(0), 0, false);
         CHECK(reads == 2);
 
-        const auto mixed = advance_graph(graph, {a, b});
+        const auto mixed = advance_graph(graph, state, parallel_state, {a, b});
         REQUIRE(mixed.size() == 2);
         CHECK(std::holds_alternative<Exhausted>(mixed[0]));
         check_tick(mixed[1], 1, true);
 
-        const auto drained = advance_graph(graph, {a, b});
+        const auto drained = advance_graph(graph, state, parallel_state, {a, b});
         REQUIRE(drained.size() == 2);
         CHECK(std::holds_alternative<Exhausted>(drained[0]));
         CHECK(std::holds_alternative<Exhausted>(drained[1]));
         CHECK(reads == 3);
-        CHECK(graph.next_tick == 2);
+        CHECK(state.next_tick == 2);
+    }
+
+    SECTION("parallel ticks wait for ordered vertices and drain after EOF") {
+        graph.vertices[0]->has_ordering = true;
+        b->has_ordering = true;
+        std::promise<void> second;
+        auto ready = second.get_future().share();
+        graph.vertices[1]->operation = TestTransform{
+            [ready](auto values) {
+                if (values.at(0) == "a" &&
+                    ready.wait_for(std::chrono::seconds(2)) != std::future_status::ready) {
+                    throw std::runtime_error("second tick did not run concurrently");
+                }
+                return values.at(0);
+            },
+        };
+        a->operation = Sink{
+            [signal = std::move(second)](auto values) mutable {
+                if (values.at(0) == "b") {
+                    signal.set_value();
+                }
+                return values.at(0) == "a";
+            },
+        };
+        std::string written;
+        b->operation = Sink{
+            [&written](auto values) {
+                written += values.at(0);
+                return true;
+            },
+        };
+
+        GraphParallelState parallel_state{graph, state, 3};
+        check_tick(advance_graph(graph, state, parallel_state, {b}).at(0), 0, true);
+        check_tick(advance_graph(graph, state, parallel_state, {b}).at(0), 1, true);
+        const auto mixed = advance_graph(graph, state, parallel_state, {b, a});
+        CHECK(std::holds_alternative<Exhausted>(mixed.at(0)));
+        check_tick(mixed.at(1), 0, true);
+        check_tick(advance_graph(graph, state, parallel_state, {a}).at(0), 1, false);
+        CHECK(written == "ab");
+        CHECK(reads == 3);
+        CHECK(state.next_tick == 2);
+        CHECK(parallel_state.in_flight.empty());
+    }
+
+    SECTION("a failed tick releases workers waiting at the output") {
+        graph.vertices[0]->has_ordering = true;
+        a->has_ordering = true;
+        graph.vertices[1]->operation = TestTransform{
+            [](auto values) {
+                if (values.at(0) == "a") {
+                    throw std::runtime_error("transform failed");
+                }
+                return values.at(0);
+            },
+        };
+        GraphParallelState parallel_state{graph, state, 2};
+        CHECK_THROWS_MATCHES(advance_graph(graph, state, parallel_state, {a}), std::runtime_error,
+                             Catch::Matchers::Message("transform failed"));
+        CHECK(parallel_state.in_flight.empty());
+        CHECK(std::get<Sink>(a->operation).state.empty());
+        CHECK(state.next_tick == 0);
     }
 }
 

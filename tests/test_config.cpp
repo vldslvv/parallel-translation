@@ -229,6 +229,7 @@ TEST_CASE("missing config home falls back to defaults", "[config]") {
 
     CHECK(parsed->backend.chat_api.provider == "ollama");
     CHECK(parsed->backend.chat_api.host == "http://localhost:11434");
+    CHECK(parsed->backend.parallelism == 4);
     CHECK(parsed->postprocessing.provider == "morpheus");
     CHECK(parsed->postprocessing.breves == false);
     CHECK(parsed->reader.path == input);

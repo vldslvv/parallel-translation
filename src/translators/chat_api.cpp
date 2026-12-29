@@ -52,7 +52,8 @@ struct ChatApiRequest {
 
 struct ChatApiStyle {
     std::string_view name;
-    ChatApiRequest (*make_request)(const ChatApiConfig& cfg, std::string_view prompt,
+    ChatApiRequest (*make_request)(const ChatApiConfig& cfg,
+                                   std::string_view prompt,
                                    std::string_view text);
     std::string (*response_content)(const std::string& body);
 };
@@ -71,8 +72,8 @@ nlohmann::json chat_messages(std::string_view prompt, std::string_view text) {
     });
 }
 
-ChatApiRequest make_ollama_chat_request(const ChatApiConfig& cfg, std::string_view prompt,
-                                        std::string_view text) {
+ChatApiRequest
+make_ollama_chat_request(const ChatApiConfig& cfg, std::string_view prompt, std::string_view text) {
     return ChatApiRequest{
         .headers = auth_headers(cfg),
         .body =
@@ -108,7 +109,8 @@ std::string openai_chat_completions_response_content(const std::string& body) {
     return json["choices"][0]["message"]["content"].get<std::string>();
 }
 
-ChatApiRequest make_anthropic_messages_request(const ChatApiConfig& cfg, std::string_view prompt,
+ChatApiRequest make_anthropic_messages_request(const ChatApiConfig& cfg,
+                                               std::string_view prompt,
                                                std::string_view text) {
     return ChatApiRequest{
         .headers = auth_headers(cfg),
@@ -166,8 +168,10 @@ const ChatApiStyle& chat_api_style(const ChatApiConfig& cfg) {
     throw std::runtime_error{"chat-api: unknown api style: " + cfg.api_style};
 }
 
-std::string request_completion(const ChatApiConfig& cfg, const ChatApiStyle& style,
-                               std::string_view prompt, std::string_view text) {
+std::string request_completion(const ChatApiConfig& cfg,
+                               const ChatApiStyle& style,
+                               std::string_view prompt,
+                               std::string_view text) {
     // TODO: Consider reusing an httplib::Client across calls so repeated remote requests can
     // keep connections alive. If Translator calls become concurrent, guard shared client state
     // or use one client per worker/thread.

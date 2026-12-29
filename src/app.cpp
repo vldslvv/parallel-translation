@@ -93,11 +93,6 @@ int run(int argc, char* argv[]) try {
     // Resolved config is read-only for the rest of the run.
     const Config& config = parsed.value();
 
-    if (config.backend.parallelism != 1) {
-        spdlog::error("sequential graph execution requires backend parallelism of 1");
-        return exit_code::usage_error;
-    }
-
     auto reader = get_reader(config.reader);
     if (!reader) {
         return reader.error();
@@ -117,7 +112,8 @@ int run(int argc, char* argv[]) try {
     }
 
     return run_translation_graph(std::move(*reader), std::move(*postprocessor),
-                                 std::move(*translator), std::move(*writer));
+                                 std::move(*translator), std::move(*writer),
+                                 config.backend.parallelism);
 } catch (const TextReadError& e) {
     spdlog::error("{}", e.what());
     return exit_code::input_error;
