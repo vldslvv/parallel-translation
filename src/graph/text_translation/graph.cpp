@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/exit_codes.hpp"
+#include "graph/generic/execution.hpp"
 #include "graph/generic/graph.hpp"
 #include "graph/generic/types.hpp"
 #include "graph/text_translation/types.hpp"
