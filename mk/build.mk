@@ -4,28 +4,37 @@
 all: build ## Debug build (default)
 
 .PHONY: build
-build: .conan-profile .morpheus-recipe ## Build the debug binary
-	$(CONAN) install . --build=missing -s build_type=Debug -s compiler.cppstd=$(CONAN_CPPSTD)
+build: .conan ## Build the debug binary
+	$(CONAN_INSTALL) -s build_type=Debug
 	cmake -B $(DEBUG_DIR) -DCMAKE_TOOLCHAIN_FILE=$(DEBUG_DIR)/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Debug
 	cmake --build $(DEBUG_DIR)
 
 .PHONY: release
-release: .conan-profile .morpheus-recipe ## Build the optimized release binary
-	$(CONAN) install . --build=missing -s build_type=Release -s compiler.cppstd=$(CONAN_CPPSTD)
+release: .conan ## Build the optimized release binary
+	$(CONAN_INSTALL) -s build_type=Release
 	cmake -B $(RELEASE_DIR) -DCMAKE_TOOLCHAIN_FILE=$(RELEASE_DIR)/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 	cmake --build $(RELEASE_DIR)
 
+INSTALL_MANIFEST := share/parallel-translation/install_manifest.txt
+
 .PHONY: install
 install: release ## Build release and install to PREFIX
-	cmake --install $(RELEASE_DIR) --prefix $(PREFIX)
+	cmake --install "$(RELEASE_DIR)" --prefix "$(PREFIX)"
+	install -Dm644 "$(RELEASE_DIR)/install_manifest.txt" "$(DESTDIR)$(PREFIX)/$(INSTALL_MANIFEST)"
 
 .PHONY: uninstall
-uninstall: ## Remove installed files from the release install manifest
-	xargs rm -f < $(RELEASE_DIR)/install_manifest.txt
+uninstall: ## Remove the installation under PREFIX
+	sh tools/uninstall.sh "$(PREFIX)" "$(INSTALL_MANIFEST)"
 
 .PHONY: clean
-clean: ## Remove the build directory
-	rm -rf $(BUILD_DIR)
+clean: ## Remove build outputs, keeping CMake configuration and Conan packages
+	@set -e; for dir in "$(DEBUG_DIR)" "$(RELEASE_DIR)" "$(BUILD_DIR)"/profile*/cmake; do \
+		if test -f "$$dir/CMakeCache.txt"; then cmake --build "$$dir" --target clean; fi; \
+	done
+
+.PHONY: distclean
+distclean: ## Remove the entire build directory, including the local Conan cache
+	rm -rf -- "$(BUILD_DIR)"
 
 ##@ Run And Test
 

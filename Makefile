@@ -31,6 +31,7 @@ help: ## Show this help message
 	' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "Variables:"
+	@echo "  PREFIX                       Installation prefix for install and uninstall (default: ~/.local)"
 	@echo "  ARGS                         Arguments forwarded to the binary when using 'run'"
 	@echo "                               Example: make run ARGS=\"--input in.txt --output out.txt\""
 	@echo "  PROFILE_INPUT                Input text for profile targets"

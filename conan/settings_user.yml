@@ -1,0 +1,4 @@
+# Older Conan 2 releases lack GCC 16. Conan merges this list without duplicates.
+compiler:
+    gcc:
+        version: ["16"]

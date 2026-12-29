@@ -126,40 +126,33 @@ The default OpenCode host is `https://opencode.ai`, using the
 IDs such as `kimi-k2.6`; the `opencode-go/<model-id>` form is for OpenCode's
 own app config, not this API request.
 
-Morpheus postprocessing uses the vendored Morpheus Conan recipe. The Makefile
-exports that recipe at the version defined in `conanfile.py` before installing
-dependencies, so no separate Morpheus checkout or directory configuration is
-required. Morpheus is the default postprocessor. For source languages other
-than Latin, use `--postprocessor-provider none` to skip macron marking.
+Morpheus adds Latin macrons by default. For other languages, use
+`--postprocessor-provider none`.
 
 ## Dependencies
 
-Building requires CMake 3.30 or newer, Make, Git, Python 3, Conan 2, and a
-compiler and standard library with C++26 support. GCC 16 with libstdc++ is a tested
-combination. The Makefile passes `compiler.cppstd=26` to Conan for debug,
-release, and profiling builds. You can leave your global Conan profile unchanged.
+Use Make, Git, Python 3, Conan 2, CMake 3.30+, and a C++26 toolchain such as
+GCC 16 with libstdc++. PDF output requires Liberation Sans Regular.
 
-PDF output requires the Liberation Sans Regular system font.
+`make build`, `make test`, and `make release` use a project-local Conan cache
+under `build/conan-home`. Make exports the bundled Morpheus recipe at the
+version in `conanfile.py` and builds missing packages automatically.
 
-The Makefile handles Morpheus installation through Conan:
+`make install` installs the CLI in `~/.local/bin` and private Morpheus files
+under `~/.local/{libexec,share}/parallel-translation`. The CLI runs without
+Conan. Use the same `PREFIX` for `make install` and `make uninstall`. For older
+installs without a manifest under the prefix, run `make install` once first.
 
-```sh
-make build
-```
+`make clean` keeps CMake settings and Conan packages. `make distclean` removes
+the entire build tree, including the Conan cache and profiling results.
+Neither removes installed files.
 
-`conanfile.py` defines `MORPHEUS_VERSION`. The Makefile reads that value,
-exports `conan/recipes/morpheus` as `morpheus/<version>`, then runs
-`conan install . --build=missing`. This creates the local Morpheus package
-automatically when it is not already present.
+### Raspberry Pi on 64-bit Debian Trixie
 
-The same bootstrap happens for `make release` and `make test`.
-
-`make install` copies the Morpheus runtime files from the Conan package into
-private application directories under the install prefix. With the default
-prefix, only `~/.local/bin/parallel-translation` is added to the normal command
-path; Morpheus helpers are hidden under `~/.local/libexec/parallel-translation`
-and data is installed under `~/.local/share/parallel-translation`. The installed
-binary uses those private files and does not need the Conan cache at runtime.
+GCC 14 lacks `std::variant::visit`. With GCC 16 installed, run
+`CC=gcc-16 CXX=g++-16 make install`. If CMake already cached another compiler,
+move `build/Release` aside first. An assembler error on `.aeabi_subsection`
+indicates GCC needs a matching AArch64 assembler from binutils 2.46 or newer.
 
 ## Pre-commit hooks
 

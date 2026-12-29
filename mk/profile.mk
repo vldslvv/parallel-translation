@@ -118,8 +118,8 @@ define clear_profile_compare_stat_results_if_needed
 endef
 
 .PHONY: profile-build
-profile-build: .conan-profile .morpheus-recipe ## Build optimized binary with debug symbols
-	$(CONAN) install . --build=missing -of $(PROFILE_DIR) -s build_type=$(PROFILE_BUILD_TYPE) -s compiler.cppstd=$(CONAN_CPPSTD)
+profile-build: .conan ## Build optimized binary with debug symbols
+	$(CONAN_INSTALL) -of $(PROFILE_DIR) -s build_type=$(PROFILE_BUILD_TYPE)
 	cmake -B $(PROFILE_DIR) \
 		-DCMAKE_TOOLCHAIN_FILE=$(PROFILE_GENERATORS_DIR)/conan_toolchain.cmake \
 		-DCMAKE_BUILD_TYPE=$(PROFILE_BUILD_TYPE) \
