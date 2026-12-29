@@ -1,10 +1,7 @@
 # parallel-translation
-A CLI tool to create parallel translations
-
-By default, use Morpheus postprocessing for Latin macrons and write
-translations to PDF output unless a text output is explicitly needed. The CLI
-selects formats from file extensions, so choose a `.pdf` writer path for normal
-translation jobs.
+A CLI tool that pairs each sentence with its translation. By default, it
+translates Latin to English and adds macrons to the Latin text. The CLI determines
+input and output formats from the required file paths (`.txt` or `.pdf`).
 
 ## Configuration
 
@@ -14,7 +11,7 @@ Config file location:
 $XDG_CONFIG_HOME/parallel-translation/config.toml
 ```
 
-If `XDG_CONFIG_HOME` is unset:
+If `XDG_CONFIG_HOME` is unset or empty:
 
 ```sh
 $HOME/.config/parallel-translation/config.toml
@@ -32,6 +29,7 @@ breves = false
 
 [backend]
 provider = "chat-api"
+# The chat prompt accepts language names or codes.
 source_lang = "la"
 target_lang = "en"
 parallelism = 4
@@ -77,11 +75,10 @@ Environment variables override the config file:
 - `PT_POSTPROCESSOR_BREVES`
 - `PT_LOG_LEVEL`
 
-`PT_BACKEND_CHAT_PROVIDER` chooses which chat API provider config is active.
-`PT_BACKEND_CHAT_HOST`, `PT_BACKEND_CHAT_MODEL`, and
-`PT_BACKEND_CHAT_API_KEY` override only that active provider.
-The app derives the API style and endpoint path internally from provider and
-model; users only configure host, model, and API key.
+`PT_BACKEND_CHAT_HOST`, `PT_BACKEND_CHAT_MODEL`, and `PT_BACKEND_CHAT_API_KEY`
+apply to the provider selected by `PT_BACKEND_CHAT_PROVIDER` or the config
+file before the CLI processes `--backend-chat-provider`.
+The app derives the API style and endpoint path from the provider and model.
 
 Command-line options for provider, model, host, API key, log level, and
 parallelism override config-derived values for one run.
@@ -92,10 +89,10 @@ apply to that provider.
 OpenRouter can be selected without changing `config.toml`:
 
 ```sh
-PT_BACKEND_CHAT_API_KEY=... parallel-translation \
+PT_BACKEND_CHAT_PROVIDER=openrouter PT_BACKEND_CHAT_API_KEY=... \
+  parallel-translation \
   --reader-path input.txt \
   --writer-path output.pdf \
-  --backend-chat-provider openrouter \
   --backend-chat-model google/gemma-4-31b-it
 ```
 
@@ -107,20 +104,20 @@ When the active OpenRouter model starts with `anthropic/`, the app uses
 OpenRouter's Anthropic Messages endpoint automatically:
 
 ```sh
-PT_BACKEND_CHAT_API_KEY=... parallel-translation \
+PT_BACKEND_CHAT_PROVIDER=openrouter PT_BACKEND_CHAT_API_KEY=... \
+  parallel-translation \
   --reader-path input.txt \
   --writer-path output.pdf \
-  --backend-chat-provider openrouter \
   --backend-chat-model anthropic/claude-sonnet-4
 ```
 
 OpenCode Go can also be selected without changing `config.toml`:
 
 ```sh
-PT_BACKEND_CHAT_API_KEY=... parallel-translation \
+PT_BACKEND_CHAT_PROVIDER=opencode PT_BACKEND_CHAT_API_KEY=... \
+  parallel-translation \
   --reader-path input.txt \
   --writer-path output.pdf \
-  --backend-chat-provider opencode \
   --backend-chat-model kimi-k2.6
 ```
 
@@ -132,16 +129,17 @@ own app config, not this API request.
 Morpheus postprocessing uses the vendored Morpheus Conan recipe. The Makefile
 exports that recipe at the version defined in `conanfile.py` before installing
 dependencies, so no separate Morpheus checkout or directory configuration is
-required. Morpheus is the default postprocessor; use
-`--postprocessor-provider none` only when explicitly skipping postprocessing or
-isolating file handling in a smoke test.
+required. Morpheus is the default postprocessor. For source languages other
+than Latin, use `--postprocessor-provider none` to skip macron marking.
 
 ## Dependencies
 
-Building requires CMake 3.30 or newer, Make, Conan 2, and a compiler and
-standard library with C++26 support. GCC 16 with libstdc++ is a tested
+Building requires CMake 3.30 or newer, Make, Git, Python 3, Conan 2, and a
+compiler and standard library with C++26 support. GCC 16 with libstdc++ is a tested
 combination. The Makefile passes `compiler.cppstd=26` to Conan for debug,
 release, and profiling builds. You can leave your global Conan profile unchanged.
+
+PDF output requires the Liberation Sans Regular system font.
 
 The Makefile handles Morpheus installation through Conan:
 
@@ -180,11 +178,14 @@ The hooks use `clang-format`, `clang-tidy`, and `run-clang-tidy` from your
 
 ## Examples
 
+The OpenRouter and OpenCode commands below assume an API key in the
+corresponding provider table in `config.toml`.
+
 ```sh
 parallel-translation --reader-path input.txt --writer-path output.pdf
 parallel-translation --reader-path input.pdf --writer-path output.pdf
 parallel-translation --reader-path input.txt --writer-path output.pdf --backend-chat-provider openrouter --backend-chat-model google/gemma-4-31b-it
 parallel-translation --reader-path input.txt --writer-path output.pdf --backend-chat-provider openrouter --backend-chat-model anthropic/claude-sonnet-4
 parallel-translation --reader-path input.txt --writer-path output.pdf --backend-chat-provider opencode --backend-chat-model kimi-k2.6
-parallel-translation --reader-path input.txt --writer-path output.pdf --postprocessor-provider none
+parallel-translation --reader-path input.txt --writer-path output.pdf --backend-source-lang French --backend-target-lang Spanish --postprocessor-provider none
 ```

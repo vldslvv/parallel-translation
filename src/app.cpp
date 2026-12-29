@@ -40,7 +40,8 @@ std::expected<TextTransform, int> get_translator(const BackendConfig& config) {
     }
     if (config.provider == "chat-api") {
         try {
-            return make_chat_api_latin_to_english_translator(config.chat_api);
+            return make_chat_api_translator(config.chat_api, config.source_lang,
+                                            config.target_lang);
         } catch (const std::exception& e) {
             spdlog::error("{}", e.what());
             return std::unexpected(exit_code::usage_error);

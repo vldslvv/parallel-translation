@@ -4,6 +4,7 @@
 #include "text/text.hpp"
 
 #include <cstddef>
+#include <format>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
@@ -16,10 +17,10 @@
 
 namespace {
 
-constexpr std::string_view translate_latin_to_english_prompt =
-    "You translate Latin text to English.\n"
+constexpr std::string_view translation_prompt =
+    "Translate the text from {} to {}.\n"
     "Rules:\n"
-    "- Return only the English translation, no preamble, commentary, or explanation.\n"
+    "- Return only the translation, no preamble, commentary, or explanation.\n"
     "- Preserve the paragraph and line structure of the original.\n"
     "- Do not add interpretive notes, alternative readings, or parenthetical remarks.";
 
@@ -198,11 +199,14 @@ std::string request_completion(const ChatApiConfig& cfg,
 
 } // namespace
 
-TextTransform make_chat_api_latin_to_english_translator(const ChatApiConfig& cfg) {
+TextTransform make_chat_api_translator(const ChatApiConfig& cfg,
+                                       std::string_view source_lang,
+                                       std::string_view target_lang) {
     // chat_api_style returns a reference to a static style object.
     return TextTransform{
-        [cfg, style = &chat_api_style(cfg)](const auto& inputs) {
-            return request_completion(cfg, *style, translate_latin_to_english_prompt, inputs.at(0));
+        [cfg, style = &chat_api_style(cfg),
+         prompt = std::format(translation_prompt, source_lang, target_lang)](const auto& inputs) {
+            return request_completion(cfg, *style, prompt, inputs.at(0));
         },
     };
 }
